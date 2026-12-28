@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0a0915">
+  <meta name="description" content="Fight through the cursed grounds of Duskspire in an original pixel-art survival roguelike.">
+  <title>Duskspire</title>
+  <link rel="icon" href="data:,">
+  <style>
+    * { box-sizing: border-box }
+    html, body, main { width: 100%; height: 100%; margin: 0; overflow: hidden }
+    body { background: #080814; color: #ffe5b7; user-select: none; -webkit-user-select: none; touch-action: none }
+    main { position: relative; isolation: isolate }
+    canvas, #scene { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+    canvas { image-rendering: pixelated }
+    #scene { object-fit: cover; object-position: 63% 45% }
+    #game { pointer-events: auto; outline: none }
+    #status { position: absolute; width: 100%; top: 48%; text-align: center; font: 700 16px monospace; letter-spacing: 3px }
+    @media (max-aspect-ratio: 6/5) { #scene { object-position: 75% center } }
+    @media (max-aspect-ratio: 4/5) { #scene { object-position: 80% top; height: 72% } }
+  </style>
+</head>
+<body>
+  <main>
+    <img id="scene" src="assets/title.png" alt="">
+    <canvas id="field" aria-hidden="true"></canvas>
+    <canvas id="game" tabindex="0" aria-label="Duskspire. Arrow keys to navigate, Enter to select. Move with WASD or arrows, Space to dash, Escape to pause."></canvas>
+    <div id="status" role="status">LOADING DUSKSPIRE</div>
+  </main>
+  <audio id="score" preload="none" loop src="assets/battle.mp3"></audio>
+  <script src="js/world.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/run.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/menus.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
