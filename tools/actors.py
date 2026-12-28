@@ -25,6 +25,10 @@ COLORS = {
     'v': '422055', 'V': '68367e', 'p': '9754b8', 'P': 'd694f6',
     'm': 'eb36a1', 'M': 'ffaad6', 'c': '164054', 'C': '267387',
     'j': '39c9c9', 'J': '95ffdf',
+    # Venom, grave fire, moss and petrified wood
+    'n': '12353c', 'N': '126854', 'e': '33bf72', 'E': '83fca4',
+    'L': 'dfef65', 'l': '98b744', 'h': '547034', 'H': '314438',
+    'w': '42313b', 'x': '68403b', 'X': 'ac6542', 'z': 'da965a',
 }
 
 
@@ -723,6 +727,455 @@ def boss(f):
         dot(x, -18-i*4-age*3, 'oOfToR'[age])
 
 
+def wolf(f):
+    # The back arches on the gather and flattens on the airborne stride.
+    y = (0, -1, -2, -1, 0, 1)[f]
+    tail = -15+swing(f, 3, 1.2)
+    polygon('s', (-8, y-11), (-14, y-13), (-19, tail-1), (-23, tail-5),
+            (-22, tail), (-24, tail), (-19, tail+4), (-14, y-8), (-10, y-9))
+    polygon('S', (-10, y-12), (-19, tail-2), (-22, tail-4), (-19, tail+1))
+    line(-22, tail-4, -19, tail-1, 'a')
+    line(-17, tail, -12, y-12, 'a')
+    line(-16, tail+3, -13, y-9, 'd')
+
+    def leg(front, far):
+        step = (f+far+(3 if front else 0))%6
+        root = 6 if front else -8
+        x = root + (0, 5, 8, 1, -5, -7)[step]
+        h = (-4, -3, -2, -1, -1, -3)[step]
+        knee = root+(x-root)//2+(-1 if front else 2)
+        polygon('d' if far else 's', (root-2, y-10), (root+2, y-10),
+                (knee+1, h-3), (knee-1, h-3))
+        line(knee-1, h-3, x-1, h-1, 'i' if far else 'd')
+        line(knee, h-3, x, h, 'd' if far else 'S')
+        line(knee+1, h-3, x+1, h-1, 's' if far else 'a')
+        part(x-1, h-1, "ds. .Saa", change='sdaSSd' if far else '')
+
+    leg(False, True)
+    leg(True, True)
+    part(-12, y-15, """
+        ...........a..aAaAaS
+        ....saAAAaaSAaSaaSAs
+        ..aASSaaSSSasssSaaSSS
+        .aSSsSSsssssssdsaasss
+        aSSsssssddsdddsSSSsssd
+        SSssddsdddiidsssaSSssd
+        sssddisddiiidsdaaaSSsd
+        ssdiii...iddiiddSaSSs
+        sdd.........diidsaSds
+        di............idiSs
+    """)
+    leg(False, False)
+    leg(True, False)
+    part(1, y-22, """
+        ...A......a
+        ...aA....aS
+        .A.sSa..aSs
+        .aAaSssSaAs
+        ..aSSdSaAAAa
+        AaaSSsssaSsaS
+        .aSSdsssddKssS
+        .aSssdsSsRoFsaAaaK
+        SSssdsSSaSdsaAAASi
+        ..dsdsaAaAAuuUKKKi
+        .dsdsaSSaAKKOUKKU
+        ...iaaSsaSKRRRo
+        ...daAaSSddaaAAa
+        ....ssSaAs
+        .....dsSa
+        .......dS
+    """)
+
+
+def spider(f):
+    y = (-1, 0, 0)[f%3]
+    # Opposing groups of four legs alternate support. Each leg has a
+    # raised knee, an almost black tapered foot and a toxic green band.
+    def legs(side):
+        for j in range(4):
+            phase = (f+3*((j+(side==1))%2))%6
+            x = j*4-6
+            tip = x+(2*j-3)*4+swing(phase, 2, 0.44)
+            lift = max(0, swing(phase, 3, 1.57))
+            h = -11-(3-j)+(side<0)-lift//2
+            knee = tip + (3 if j<2 else -3)
+            end = -1-lift-(side<0)
+            line(x, y-7, knee, h, 'd')
+            line(x, y-8, knee, h-1, 'N' if side<0 else 'e')
+            line(knee-1, h, tip-1, end-2, 'i')
+            line(knee, h, tip, end, 'd' if side<0 else 'S')
+            part(knee-1, h-1, "eE. .Ne .dn", change='eNEn' if side<0 else '')
+            dot(tip, end-2, 'e')
+    legs(-1)
+    part(-11, y-17, """
+        ....eEELLe
+        ..NEEnnNELEe
+        .eEEnNeeeeNNe
+        eENNiNeLLeNnne
+        eNiinNeLLeninne
+        NnniiNeLenniine
+        nnNnneLLLeNniin
+        nnNeneELLeNniiN
+        .nNenenenninni
+        ..nninnnniiid
+        ....iniiid
+    """, change='LEEe' if f==5 else '')
+    legs(1)
+    part(1, y-12, """
+        ...sSSSSs
+        ..Sssddsss
+        .ssddiiidds
+        .diLeKKLLKiL
+        .iKKKKKKKKK
+        .iKNLEKKELK
+        ..nKLLKKLLn
+        ..iNeeNNee
+        ...iieKKiE
+        ....e...e
+    """)
+    dot(6, y-2+(f%3==1), 'L')
+    dot(10, y-2+(f%3==2), 'L')
+
+
+def eye(f):
+    y = -16+swing(f, 2)
+    # Four dangling tentacles with oscillating tips
+    for i in range(4):
+        x = 4*i-6
+        for j in range(10):
+            h = y+3+j-i%2*2
+            u = x+swing(f, 2, i*1.4-j*0.45)
+            dot(u-1, h, 'v')
+            dot(u, h, 'V' if j<7 else 'p')
+            if j>7:
+                dot(u+1, h, 'm')
+    for side in (-1, 1):
+        part(side*4, y-11, """
+            .......P
+            ......Pp
+            .....PpV
+            ....PpVv
+            ...PpVv
+            ..PpVv....P
+            ...pVvVppp
+            ....VvVpV
+            ....vvV
+            ....Vv
+            ....vV
+        """, flip=side==-1)
+    part(-10, y-9, """
+        ......pPPPpPp
+        .....PpVvVmVpPp
+        ...ppVvvVmmmVVPp
+        ..pPVvvvVvMvVvvVp
+        .ppVvviiiiiivvvVpp
+        .pVviiKrrrrrKiivVP
+        pVviiKroooooorKiivp
+        VvviiKroooOOoorKiiv
+        VviiKroooOFFOorKiiv
+        vVviKrooOFFFOorKiiv
+        .vviKroooOFOoorKiiv
+        .VviiKroooooorKiiv
+        .vVviiKrrrrrrKiiiv
+        ..vVvviiiKKKiiivv
+        ...vVvmVvvivvVvV
+        ....vVmmVvvVmVV
+        .....vVmVvvVVv
+        .......vvVvv
+    """)
+    iris = swing(f, 1)+1
+    part(iris-2, y-3, """
+        ..o
+        .fKf
+        OFKFf
+        OFKFO
+        fFKFf
+        .fKf
+        ..o
+    """)
+    dot(iris-1, y-1, 'W')
+    dot(iris-2, y-2, 'Y')
+    if f==4:
+        part(-6, y-4, """
+            .vVvmVvvVmVv
+            .iVvmVVvVmVi
+            .iiviVVvviiv
+            .iiKiiiiKKii
+            ..rrrrrrrri
+            .iiKiiiiKKii
+            .iiviVVvviiv
+            ..vVvmVvmVv
+        """)
+
+
+def golem(f):
+    # A trunk and a crown of briars. Limbs pivot at the knots of the bark.
+    y = (0, -2, -1, 0, -2, -1)[f]
+    lean = swing(f, 1)
+    for side in (1, -1):
+        x = side*(5+swing(f, 3, 0.52))
+        lift = -max(0, side*swing(f, 3, 2.1))
+        part(x-6, lift-13, """
+            ...wwwwwxx
+            ..wxwxXxxw
+            ..wwxwxXxxx
+            .XxwXxwXxXx
+            .zXXxwxXXXx
+            .Xxxwxxwxw
+            .hHhxwwxwH
+            .HhxXxwxxH
+            .wxXxxwxwXx
+            .XXxwxxxwXxX
+            XxwXzXwxwwxXz
+            xwwXxwwxw..ww
+        """, change='zxXxHwhH' if side==1 else '')
+    part(lean-12, y-28, """
+        ..HllllllhhHhhhlllhHhhh
+        .HHhhhhhHlhlLlhhHLhhHhH
+        hhhHhHHHwHxhhHhhHxxwwxw
+        HXxHxwXxxxHHHhwwwXxxwxXx
+        xXzXxXxXxxxxwwxwxXxzxxXX
+        xxXxwxzXXwxwwwwwxXXxxwzx
+        wxwxwxxxzXxXLXxxzXXwwXXw
+        .wxXwwwxxzXFLXzzXxxwXXw
+        .wxXXxwwwzXFYFzXwxwXXxw
+        ..wxxXzXwxzFYLzxwzXXww
+        ...wxxxzzxzFFzXxXxxww
+        ....wwxxxXXzzXwxxxww
+        ....xwXwwxxxXxxwwxxx
+        ....xxzXwwxXxwwwxXxx
+        ...XXwxxzzxXxxwXXxwXx
+        ..xxhwHxxxwwxXXxwHxXxx
+        ..HhlhHHxwwwxwxwHlhhhH
+        ..hhLHhhhHxxwHHhhhHhH
+        ...hhH.Hhh...hhH..H
+        ....h...H.....H
+    """)
+    for side in (-1, 1):
+        lift = y+side*swing(f, 2, 0.52)
+        x = lean+side*9
+        part(x, lift-33, """
+            .....U
+            .....uz
+            ....uzX....U
+            ....zXx...uz
+            ...Xzxx..uzX
+            ..llLlhhhzX
+            .lLLllhlhlhl
+            lllhhhhlLlllh...u
+            hhhHhhHhhhlhh.uz
+            hHhHXxHHlhhHlzx
+            HhHzXXxwHhHhhXx
+            .XXxwXxxHhHHXx
+            .zXwxxwXHhxXX
+            .xwXxwXxxwXXx
+            ..xwxxXxxwxx
+            ..wXxxXxxXx
+            ..hHHxXhHxX
+            .hhllHhlhHH...u
+            .Hhlhhlllhh.uz
+            .zhHlhhHhhhzX
+            zXxwHhhXwXxx
+            XXxwwHxzxXXw
+            xwXxwXxzxwXx
+            .wXxwXxXXwXx
+            .wXxxXxwwXwx
+            ..xwwxww.wX
+            ..w..ww...w
+        """, flip=side == -1, change='Llzh' if side==1 else '')
+    part(lean-8, y-40, """
+        ..U..............u
+        ..uz....U...U...uz
+        ...zX...z..uz..uzX
+        U..Xz...Xx.zx..zx
+        uz.XXxhlLlhllhXX.xz
+        .XxxhlLLLllLlllXXz
+        ..xhlLllhlllLlhlX
+        ...lllhHHhlhlHlllh
+        ...hhHXzxhhhHxxxhH
+        ...HHXxXxHxHwXxXh
+        ....xxXXzxwxzXxxx
+        ....XxwwxXXzxwxxX
+        ...hXwoofwXwoooXx
+        ...hxwOFFFxwFFOwx
+        ...HxxwXXxXxxXxXx
+        ....XzxwXxzxXxxw
+        ....xXxwxxXxwwxw
+        .....xxwXwXwxxw
+        ......wwxwxxwx
+        ........w..xw
+    """, change='OF' if f in (2, 5) else '')
+    for j in range(3):
+        dot(-19+swing(f, 3, j), -34+((f+j*2)%6)*3, 'lhL'[j])
+
+
+def lich(f):
+    # Negative space between the cape streamers keeps the hovering silhouette.
+    y = swing(f, 2)
+    for i in range(9):
+        x = i*4-17
+        u = round(x*1.33)+swing(f, 3, i)
+        end = -4-(i%3)*2+swing(f, 2, i*0.7)
+        polygon('i', (x, y-30), (x+5, y-27),
+                (u+4, end-5), (u, end), (u-2, end-4))
+        polygon('v', (x, y-26), (x+2, y-21), (u, end-2), (u-1, end-5))
+        line(x, y-21, u, end-1, 'V')
+        line(u+1, end-6, u, end, 'p')
+        dot(u, end+1, 'P' if i%2 else 'e')
+    for side in (1, -1):
+        part(side*3, y-35, """
+            ............P
+            ...........pV
+            .........PpVV.....T
+            ........pVVvp....Tt
+            ......pPVVvgGg..Ttg
+            .....pVVvvgtgtgTtg
+            ...pPVVvvgTgggtTg
+            ..VVvvvgTtgvvvgtG
+            .vVvvgTtgvvVVVvgt
+            VvvgTtgvVVpPVVvvgt
+            ivgTgvvVVpVVvvvVvgt
+            ggTgvVVVVVvvpVvVvvgt
+            VgvvVvVPvviivVvPVvvV
+            vVVVvVpvviivvVvVVPpv
+            vPvVvPVviivvVVvVVvVP
+            vVvVvVviivvVvviVVvvp
+            VvVVvviiivVVviiVVvvv
+            vVVvviiivVVviiivVvvi
+            vVviiiivVVviiiivvvi
+        """, flip=side==-1)
+    part(-10, y-29, """
+        .vVvgtTtgggggtTtgvVv
+        .vVVvggtTTTTTtggvVv
+        .vVvVvviigggiiivVvVv
+        .vVvgtgviiKiiivgtgv
+        .vvgTgvggeEeggvgTgv
+        .vvggvgnEJWEEngvggv
+        .vvgvgneJWWWJengvgv
+        .vvvggneEJWJEnggvvv
+        .vVvigtneEJEntgivVv
+        .vVVvigtneeentgivVVv
+        .vvVvgggttettgggvVvv
+        ..vVvgGgttTttgGgvVv
+        ..vVPvtgVvgvVgtvPVv
+        ..pVPvtgVvivVgtvPVp
+        .pVPVvtgVvivVgtvVPVp
+        .PVVvgtVviiiVvtgvVVP
+        pVVvgtgVviiivVgtgvVVp
+        pVvgTgvVviiiivVgTgvVp
+        VvgtgVvVviiiivVvgTgvV
+        vgtgvVviiviiviivvgtgv
+        gTgvVviivVvviivVvvgTg
+        Tg.vviivvVVvviivvv.gT
+        g..viivvVPPVvviivv..g
+        ...iivvPVvvVPvvii
+        ....ivvV....Vvvi
+        .....vv......vv
+    """, change='JeEe' if f==4 else '')
+    # The far hand clutches a crooked staff with a suspended emerald flame.
+    staff = 22+swing(f, 1, -0.3)
+    height = y+swing(f, 1, 0.8)
+    for j, color in enumerate('tGg'):
+        line(staff+j, height-36, staff+j-4, height-4, color)
+    part(staff-7, height-46, """
+        .T............T
+        .Tt..........tT
+        .gtg........gtg
+        .gtTG......GTtg
+        ..gtT......Ttg
+        ...gtg....gtg
+        ...gTG....GTg
+        ....gtTggTtg
+        .....gtTTtg
+        ......gtTg
+        ......gTtg
+        .......gtg
+    """)
+    part(staff-3, height-48+swing(f, 1), """
+        ....E
+        ...eE
+        ..eEE.e
+        .eEJENe
+        .eEJJENe
+        NeEWWJEe
+        .eJWWEe
+        ..eEJE
+        ...eE
+    """, change='eEEJ' if f==1 else '')
+    part(staff-4, height-23, """
+        .BBuuUu
+        bUuuBBU
+        .bbBuuU
+        bUuubBU
+        .BBUuUB
+        ..bBuu
+    """)
+    # The open claw cradles a fireball. Particles rise in offset phases.
+    hx = -19+swing(f, 1)
+    hy = y-23+swing(f, 2, 1.1)
+    part(hx-6, hy, """
+        U....u...U..u
+        uU...B..uB.uB
+        .Bu..u..u..u
+        .bUu.B.Bb.bB
+        ..bBuUuB.uu
+        ...bBUuuUB
+        ....bBBub
+        ....gtTtg
+        ...vtgtgvv
+        ...VVvvvVV
+    """)
+    part(hx-5, hy-9, """
+        ....Ne
+        ..N.Ee..e
+        ..eEJJeeN
+        .NeJJWEEN
+        NeEJWWEJeN
+        NeEWWWJJee
+        NeEJWJJEEe
+        .NeEJEEee
+        ..Neeeen
+        ....NN
+    """, change='EeeN' if f==2 else '')
+    for i in range(6):
+        t = (i+f)%6
+        dot(hx+swing(f, 5, i), hy-5-t*2, 'eEJEnN'[t])
+    # Spikes, amethyst hood, gilded crown and bare skull
+    part(-12, y-53, """
+        ............Y
+        .....T......T......T
+        .....t.....tTt.....t
+        T....Tt....tYt....tT....T
+        tT...Ttg..gtTtg..gtT...Tt
+        .tT..gtTggTtgtTggTtg..Tt
+        .gtTgggtTTtgEgtTTtgggTtg
+        ..gtTTtggggEJEggggtTTtg
+        ..VgggtTTgeJWJegTTtgggV
+        .pVvgtgggtgEJEgtgggtgvVp
+        .pVvgTtttttgegtttttTgvVp
+        pVviggggggtTTTtggggggivVp
+        pVviKBuUUUUUUUUUUuUBKivVp
+        pVviKBuUuUBuUUUuUUuBKivVp
+        VvviKBuuuBBuUUuUUuuBKivvV
+        VviigbBuuuuUUUuuuuBbgiiVv
+        viiiKbKKKKBuUuBKKKKbKiiiv
+        viiKKbKeEeKBuBKeEeKbKKiiv
+        viiKKbEJJEKBUBKEJJEbKKiiv
+        vviKKbKeeKKBuBKKeeKbKKivv
+        vvViKKBbbUUKKKUUbbBKKiVvv
+        ivVviKbbBUBuUuBUBbbKivVvi
+        .ivVviKbKBKBKBKBKbKivVvi
+        ..ivVviKBUuUuUuUBKivVvi
+        ...ivVviiBBuUuBBiivVvi
+        ....ivVvviiiiiiivvVvi
+        ......vVVvvvvvvvVVv
+    """, change='eEEJ' if f in (0, 1) else '')
+    for side in (-1, 1):
+        for i in range(3):
+            t = (f+2*i)%6
+            dot(side*(12+swing(t, 3, i)), y-36-t*3, 'NeeEJP'[t])
+
+
 def save_png(path, rgb):
     def chunk(name, data):
         return pack('>I', len(data)) + name + data + pack('>I', crc32(name + data))
@@ -737,7 +1190,7 @@ def save_png(path, rgb):
 
 def sheet():
     rows = [lambda f: knight(f, 0), lambda f: knight(f, 1), lambda f: knight(f, 2),
-            skeleton, bat, shade, brute, mage, boss]
+            skeleton, bat, shade, brute, mage, boss, wolf, spider, eye, golem, lich]
     image = [['.'] * 384 for _ in range(64*len(rows))]
     for row, draw in enumerate(rows):
         for frame in range(6):

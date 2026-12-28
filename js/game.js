@@ -1,6 +1,7 @@
 'use strict';
 
 let W,H,now=0,run=null,view='title',cursor=0,hover='',buttons=[],lastGear=0;
+let menuSince=0;
 let touch=matchMedia('(pointer:coarse)').matches;
 const held=new Set();
 let stick=null;
@@ -35,12 +36,12 @@ function record() {
   if(run && run.time>best) {best=Math.floor(run.time);storage.set('best',best);}
 }
 function openMenu(next,focus=0) {
-  view=next; cursor=focus; hover=''; buttons=[];
-  if(next!=='play'&&next!=='draft') stick=null;
+  view=next; cursor=focus; hover=''; buttons=[]; menuSince=now;
+  if(next!=='play'&&next!=='draft'&&next!=='reward') stick=null;
   screenCanvas.style.cursor='default';
   scene.hidden=!!run;
   field.hidden=!run;
-  AudioFX.music(view==='play'||view==='draft');
+  AudioFX.music(view==='play'||view==='draft'||view==='reward');
   if(view==='dead'||view==='won') record();
   paint();
 }
@@ -63,12 +64,22 @@ function goHome() {
 function pick(index) {
   run.choose(index); openMenu('play');
 }
+function acceptReward() {
+  run.acceptReward();
+  openMenu(run.state);
+}
+function claimKingChest() {
+  run.openBossChest(run.kingChest);
+  openMenu(run.state);
+}
 function reroll() {
   run.reroll(); cursor=0;
 }
 function back() {
   if(view==='guide') openMenu(run?'pause':'title',run?1:2);
-  else if(view==='armory') openMenu('title',1);
+  else if(view==='armory') openMenu(run?'pause':'title',run?2:1);
+  else if(view==='reward') acceptReward();
+  else if(view==='won'&&run.kingChest) claimKingChest();
   else if(view==='play') openMenu('pause');
   else if(view==='pause'||view==='confirm') openMenu('play');
   else if(view==='dead'||view==='won') goHome();
@@ -87,6 +98,7 @@ function paint() {
   if(view==='guide') guide();
   if(view==='armory') armory();
   if(view==='draft') drawDraft();
+  if(view==='reward') drawReward();
   if(view==='pause') pauseMenu();
   if(view==='confirm') confirmEnd();
   if(view==='dead'||view==='won') finish();
@@ -120,9 +132,9 @@ function key(e) {
   if(directions[code] && list.length) {
     const sign=directions[code];
     if(view==='armory' && ['ArrowDown','ArrowUp','KeyW','KeyS'].includes(code)) {
-      if(cursor===12) cursor=sign>0?0:lastGear%6+6;
-      else if(cursor+sign*6<0||cursor+sign*6>=12) cursor=12;
-      else cursor+=sign*6;
+      if(cursor===16) cursor=sign>0?0:lastGear%8+8;
+      else if(cursor+sign*8<0||cursor+sign*8>=16) cursor=16;
+      else cursor+=sign*8;
     } else cursor=(cursor+sign+list.length)%list.length;
     AudioFX.play('hover');
   }
@@ -180,7 +192,7 @@ function boot() {
   window.addEventListener('blur',blurGame);
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden) blurGame();
-    else AudioFX.music(view==='play'||view==='draft');
+    else AudioFX.music(view==='play'||view==='draft'||view==='reward');
   });
   screenCanvas.addEventListener('pointerdown',pointerDown);
   screenCanvas.addEventListener('pointermove',pointerMove);

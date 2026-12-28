@@ -2,7 +2,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { Run } = require('../js/run.js');
+const { Run, weapons } = require('../js/run.js');
 
 // Use a repeatable stream without replacing the global random number generator.
 function seededRun(seed = 1) {
@@ -16,6 +16,41 @@ function arena() {
   const run = seededRun();
   run.enemies.length = 0;
   return run;
+}
+
+function openChest(run) {
+  const chest = run.drop(run.player, 13);
+  chest.boss = true;
+  run.collect(0.2);
+  assert.equal(run.state, 'reward');
+  return chest;
+}
+
+// Exercise every evolution through its actual unlock, including the required relic.
+function equipped(id, evolved = false) {
+  const run = arena();
+  run.items.fill(0);
+  run.items[id] = evolved ? 5 : 1;
+  if (evolved) {
+    const partners = { 0:6, 1:10, 2:9, 3:8, 4:11, 5:7, 12:7, 13:9, 14:11, 15:10 };
+    assert.equal(run.canEvolve(id), false);
+    run.offer();
+    const partner = run.options.indexOf(partners[id]);
+    assert.ok(partner >= 0);
+    run.choose(partner);
+    run.cool[id] = 2;
+    openChest(run);
+    assert.deepEqual(run.reward, { id, kind: 'evolution', victory: false });
+    assert.equal(run.items[partners[id]], 1);
+    assert.equal(run.cool[id], 0);
+    assert.equal(run.canEvolve(id), false);
+    run.acceptReward();
+  }
+  return run;
+}
+
+function fly(run, frames = 75) {
+  for (let i = 0; i < frames; i++) run.advanceShots(1 / 60);
 }
 
 test('crystal values carry over through consecutive level-ups, one choice at a time', () => {
@@ -82,7 +117,8 @@ test('maxed inventory automatically heals on level-ups and treasure without a dr
   run.collect(0.2);
   assert.equal(run.state, 'play');
   assert.equal(run.player.hp, 80);
-  assert.equal(run.items.length, 12);
+  assert.equal(run.items.length, 16);
+  assert.equal(weapons.length, 10);
 });
 
 test('rerolls always change an item and cost nothing when every choice is already visible', () => {
@@ -100,21 +136,97 @@ test('rerolls always change an item and cost nothing when every choice is alread
   assert.equal(run.rerolls, 2);
 });
 
-test('each kill counts once and elite treasure grants a free draft', () => {
+test('each warden drops one sealed reward, followed by its separate crystal level-up', () => {
   const run = arena();
   const elite = run.spawn(3, -15, 0, true);
   run.hit(elite, elite.hp);
   run.hit(elite, 1);
   assert.equal(run.kills, 1);
   assert.deepEqual(run.drops.map(d => d.id), [16, 13]);
+  const chest = run.drops[1];
+  run.collect(0.2);
+  assert.equal(run.state, 'reward');
+  assert.deepEqual(run.reward, { id: 0, kind: 'rank', victory: false });
+  assert.equal(run.canReroll, false);
+  run.reroll();
+  run.choose(0);
+  assert.equal(run.state, 'reward');
+  assert.equal(run.level, 1);
+  run.acceptReward();
+  assert.equal(run.state, 'play');
+  assert.equal(run.reward, null);
+  assert.ok(run.player.inv > 0);
+  run.openBossChest(chest);
+  assert.equal(run.items[0], 2);
+  run.collect(0.2);
+  assert.equal(run.state, 'draft');
+  assert.equal(run.level, 2);
+  assert.equal(run.chest, false);
+});
+
+test('a chest randomly ranks just one owned non-maxed item, applying its effects', () => {
+  for (const [roll, id] of [[0, 6], [0.999, 12]]) {
+    const run = arena();
+    run.items[0] = 0;
+    run.items[1] = 5;
+    run.items[6] = run.items[12] = 1;
+    run.player.hp = 48;
+    run.player.max = 124;
+    run.cool[12] = 2;
+    run.random = () => roll;
+    const expected = run.items.slice();
+    expected[id]++;
+    openChest(run);
+    assert.equal(run.reward.kind, 'rank');
+    assert.deepEqual(run.items, expected);
+    assert.equal(run.player.hp, id === 6 ? 80 : 48);
+    assert.equal(run.player.max, id === 6 ? 148 : 124);
+    assert.equal(run.cool[12], id === 12 ? 0 : 2);
+  }
+});
+
+test('each boss chest chooses only one eligible evolution and keeps a shared relic', () => {
+  for (const [roll, first] of [[0, 2], [0.99, 13]]) {
+    const run = arena();
+    run.items[2] = run.items[13] = 5;
+    run.items[9] = 1;
+    run.random = () => roll;
+    const original = run.items.slice();
+    openChest(run);
+    assert.equal(run.reward.id, first);
+    assert.equal(run.evolved.filter(Boolean).length, 1);
+    run.acceptReward();
+    openChest(run);
+    assert.equal(run.reward.id, first === 2 ? 13 : 2);
+    assert.ok(run.evolved[2] && run.evolved[13]);
+    assert.deepEqual(run.items, original);
+  }
+});
+
+test('road chests retain their free choice when a boss evolution is ready', () => {
+  const run = arena();
+  run.items[0] = 5;
+  run.items[6] = 1;
+  run.drop(run.player, 13);
   run.collect(0.2);
   assert.equal(run.state, 'draft');
   assert.equal(run.chest, true);
   assert.equal(run.level, 1);
-  run.choose(0);
-  run.collect(0.2);
-  assert.equal(run.level, 2);
-  assert.equal(run.chest, false);
+  assert.equal(run.options.length, 3);
+  assert.ok(run.canEvolve(0));
+});
+
+test('mastery strengthens the lone maxed weapon without granting new gear', () => {
+  const run = arena();
+  run.items[0] = 5;
+  openChest(run);
+  assert.deepEqual(run.reward, { id: 0, kind: 'mastery', victory: false });
+  run.acceptReward();
+  assert.equal(run.items[0], 5);
+  assert.equal(run.items.filter(Boolean).length, 1);
+  const target = run.spawn(3, 30, 0);
+  run.attack(1 / 60);
+  assert.equal(target.max - target.hp, Math.round(58 * 1.15));
 });
 
 test('Lodestar expands range and Soul harvest pulls only distant crystals', () => {
@@ -276,10 +388,113 @@ test('two orbiting scythes hit opposite sides without damaging the same foe ever
   assert.deepEqual(targets.map(e => e.hp), hp);
 });
 
-test('draft, pause, victory and death freeze the simulation and reject dashes', () => {
+test('Blood cleaver cuts behind the player and drains only one life per second', () => {
+  const run = equipped(0, true);
+  run.player.hp = 50;
+  for (const [time, hp] of [[0, 51], [0.5, 51], [1, 52]]) {
+    run.time = time;
+    for (const x of [45, -92]) run.spawn(0, x, 0);
+    run.attack(0.5);
+    assert.ok(run.enemies.every(e => e.hp <= 0));
+    assert.equal(run.player.hp, hp);
+  }
+});
+
+test('Winter crown and Hellstorm each fire three shots that burst on impact', () => {
+  for (const [id, spread, row] of [[1, 0.39, 10], [2, 0.56, 1]]) {
+    const run = equipped(id, true);
+    for (const a of [0, spread, -spread]) run.spawn(9, 200 * Math.cos(a), 200 * Math.sin(a));
+    const splash = run.spawn(0, 206, 30);
+    run.attack(1 / 60);
+    assert.equal(run.shots.length, 3);
+    fly(run);
+    assert.equal(run.fx.filter(f => f.row === row).length, 3);
+    assert.ok(run.enemies.every(e => e.hp < e.max));
+    if (id === 1) assert.ok(splash.slow > 0);
+  }
+});
+
+test('Death halo damages foes on both counter-rotating rings', () => {
+  const run = equipped(3, true);
+  const targets = [64, 95].map(x => run.spawn(9, x, 0));
+  run.attack(1 / 60);
+  const blades = run.blades();
+  assert.equal(blades.length, 10);
+  assert.ok(blades[0].y > 0 && blades[5].y < 0);
+  assert.ok(targets.every(e => e.hp < e.max));
+});
+
+test('Skybreaker chains from six initial targets to six distinct extra foes', () => {
+  const run = equipped(4, true);
+  for (let i = 0; i < 13; i++) run.spawn(9, 30 + i * 8, 0);
+  run.attack(1 / 60);
+  const damage = run.enemies.map(e => e.max - e.hp);
+  assert.deepEqual(damage, [...Array(6).fill(100), ...Array(6).fill(90), 0]);
+});
+
+test('Plague bloom leaves three damaging pulses where the knight originally stood', () => {
+  const run = equipped(5, true);
+  const target = run.spawn(9, 50, 0);
+  run.attack(1 / 60);
+  run.player.x = 300;
+  for (const total of [33, 48, 63, 78]) {
+    assert.equal(target.max - target.hp, total);
+    run.advanceBlasts(0.41);
+  }
+  assert.equal(run.pending.length, 0);
+});
+
+for (const evolved of [false, true]) {
+  test(evolved ? 'Thorn volley pierces and slows' : 'Briar bow arrows stop at one enemy', () => {
+    const run = equipped(12, evolved);
+    const line = [135, 165, 195, 225, 255].map(x => run.spawn(0, x, 0));
+    run.attack(1 / 60);
+    assert.equal(run.shots.length, evolved ? 7 : 2);
+    fly(run);
+    assert.equal(line.filter(e => e.hp < e.max).length, evolved ? 4 : 1);
+    assert.equal(line.filter(e => e.slow > 0).length, evolved ? 4 : 0);
+  });
+
+  test(evolved ? 'Titan maul hits twice at two locations' : 'Rune axe lands one delayed blow', () => {
+    const run = equipped(13, evolved);
+    const foes = [100, -120].map(x => run.spawn(9, x, 0, true));
+    run.attack(1 / 60);
+    run.advanceBlasts(0.2);
+    assert.ok(foes.every(e => e.hp === e.max));
+    run.advanceBlasts(0.1);
+    assert.ok(foes[0].hp < foes[0].max && foes[1].hp === foes[1].max);
+    run.advanceBlasts(0.5);
+    const damage = foes.map(e => e.max - e.hp);
+    assert.deepEqual(damage, evolved ? [164, 164] : [46, 0]);
+    assert.equal(run.pending.length, 0);
+  });
+
+  test(evolved ? 'Eclipse blasts twice on return' : 'Moon disc damages once per pass', () => {
+    const run = equipped(14, evolved);
+    const foes = [100, -120].map(x => run.spawn(9, x, 0));
+    run.attack(1 / 60);
+    const near = run.spawn(9, 0, 36);
+    fly(run);
+    assert.equal(run.shots.length, 0);
+    assert.deepEqual(foes.map(e => e.max-e.hp), evolved ? [90, 90] : [42, 0]);
+    assert.equal(near.max - near.hp, evolved ? 90 : 0);
+  });
+
+  test(evolved ? 'Dawn choir emits three widening waves' : 'Sun bell repels nearby foes', () => {
+    const run = equipped(15, evolved);
+    const foes = [40, 130, 150].map(x => run.spawn(9, x, 0, true));
+    run.attack(1 / 60);
+    assert.ok(foes[0].kx > 0);
+    run.advanceBlasts(0.38);
+    run.advanceBlasts(0.38);
+    assert.deepEqual(foes.map(e => e.max - e.hp), evolved ? [130, 82, 41] : [20, 0, 0]);
+  });
+}
+
+test('menus freeze the simulation and reject dashes', () => {
   const run = seededRun();
   run.update(0.05, 1, 0);
-  for (const state of ['draft', 'pause', 'won', 'dead']) {
+  for (const state of ['draft', 'reward', 'pause', 'won', 'dead']) {
     run.state = state;
     const before = JSON.stringify(run);
     run.dash(1, 0);
@@ -288,7 +503,53 @@ test('draft, pause, victory and death freeze the simulation and reject dashes', 
   }
 });
 
-test('boss winds up, fires a ring and returns stronger in endless play', () => {
+test('the wolf commits to its pounce and the Void eye fires a three-shot fan', () => {
+  const run = arena();
+  const wolf = run.spawn(6, 100, 0);
+  wolf.next = 0;
+  run.advanceEnemies(1 / 60);
+  assert.ok(wolf.wind > 0);
+  run.player.y = 100;
+  run.advanceEnemies(wolf.wind);
+  const x = wolf.x;
+  run.advanceEnemies(0.1);
+  assert.ok(x - wolf.x > 20 && Math.abs(wolf.y) < 0.01);
+  const eye = run.spawn(8, 150, 100);
+  eye.next = 0;
+  run.advanceEnemies(1 / 60);
+  assert.equal(run.shots.length, 3);
+  assert.ok(run.shots.every(s => s.type === 2 && s.vx < 0));
+  assert.ok(run.shots[0].vy * run.shots[2].vy < 0);
+});
+
+test('the Grave Lich summons guards, drops a reward and returns before the King', () => {
+  const run = arena();
+  run.nextElite = run.nextRush = Infinity;
+  for (const time of [90, 210]) {
+    run.time = time;
+    run.waves(1 / 60);
+    const lich = run.lich;
+    assert.equal(lich.kind, 10);
+    const guards = run.enemies.length;
+    lich.next = 0;
+    run.advanceEnemies(1 / 60);
+    assert.equal(run.enemies.length, guards + 3);
+    assert.equal(run.shots.length, 8);
+    run.shots.length = 0;
+    run.hit(lich, lich.max);
+    assert.equal(run.lich, null);
+    run.player.x = lich.x;
+    run.player.y = lich.y;
+    run.collect(0.2);
+    assert.equal(run.state, 'reward');
+    assert.equal(run.reward.victory, false);
+    run.acceptReward();
+    assert.equal(run.state, 'play');
+  }
+  assert.equal(run.crowns, 0);
+});
+
+test('the King attacks, drops one victory chest and returns stronger in endless play', () => {
   const run = arena();
   run.time = run.nextBoss;
   run.nextElite = run.nextRush = Infinity;
@@ -306,6 +567,17 @@ test('boss winds up, fires a ring and returns stronger in endless play', () => {
   assert.equal(run.state, 'won');
   assert.equal(run.crowns, 1);
   assert.equal(run.boss, null);
+  const chest = run.kingChest;
+  assert.ok(run.drops.includes(chest));
+  run.openBossChest(chest);
+  assert.equal(run.state, 'reward');
+  assert.deepEqual(run.reward, { id: 0, kind: 'rank', victory: true });
+  assert.equal(run.kingChest, null);
+  assert.ok(!run.drops.includes(chest));
+  run.acceptReward();
+  assert.equal(run.state, 'won');
+  run.openBossChest(chest);
+  assert.equal(run.items[0], 2);
   run.state = 'play';
   run.waves(1 / 60);
   assert.equal(run.boss, null);
@@ -320,6 +592,7 @@ test('a fully equipped knight can survive a complete run at 30 ticks per second'
   run.player.max = run.player.hp = 220;
   let sawBoss = false;
   for (let i = 0; i < 360 * 30; i++) {
+    if (run.state === 'reward') run.acceptReward();
     if (run.state !== 'play') break;
     if (run.boss) run.update(1 / 30);
     else run.update(1 / 30, Math.sin(run.time), Math.cos(run.time));

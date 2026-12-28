@@ -139,67 +139,132 @@ function modal(w,h,name,subtitle='') {
   return {x,y};
 }
 function guide() {
-  const w=Math.min(418,W-24),h=324;
+  const w=Math.min(430,W-24),h=372;
   const {x,y}=modal(w,h,'HOW TO PLAY');
   const rows=[
     [8,'Move',touch?'Drag anywhere to move.':'Use WASD, arrows or drag to move.'],
     [0,'Fight','Your weapons automatically attack nearby foes.'],
     [14,'Collect','Gather crystals to level up and improve gear.'],
-    [13,'Hunt','Follow the compass or slay wardens for chests.'],
+    [13,'Explore','Find treasure along the four roads.'],
+    [34,'Boss chests','Each grants one random upgrade to owned gear.'],
+    [24,'Evolve','Pair a rank 5 weapon and relic, then loot a boss.'],
     [10,'Dash',touch?'Tap DASH to dodge through danger.':'Press Space to dash through danger.'],
     [18,'Survive','At 05:00, defeat the Spire King to win.']
   ];
   rows.forEach(([id,name,desc],i)=>{
-    const yy=y+70+i*34;
+    const yy=y+70+i*32;
     icon(ctx,id,x+35,yy+3,22);
     label(ctx,name.toUpperCase(),x+58,yy-6,gold,1,'left',2);
     label(ctx,desc,x+58,yy+7,pale,1,'left');
   });
   button('return',W/2,y+h-31,128,28,'BACK',back);
 }
+const armoryOrder=[...weapons,6,7,8,9,10,11];
 function armory() {
-  const w=Math.min(524,W-26),h=340;
-  const {x,y}=modal(w,h,'ARMORY','Six weapons and six relics. Five ranks each.');
+  const w=Math.min(508,W-22),h=386;
+  const {x,y}=modal(w,h,'ARMORY','Rank 5 weapon + relic + boss chest');
   const center=Math.round(W/2);
-  const gap=Math.floor((w-55)/6);
-  for(let i=0;i<12;i++) {
-    const cx=center+Math.round((i%6-2.5)*gap);
-    const cy=y+105+Math.floor(i/6)*51;
-    const lit=addButton('gear'+i,cx-22,cy-22,44,44,()=>{cursor=i;});
-    plate(cx-22,cy-22,44,44,lit);
-    icon(ctx,i,cx,cy,32);
-  }
-  const id=cursor===12?lastGear:cursor;
-  lastGear=id;
+  const gap=Math.floor((w-32)/8),size=Math.min(44,2*Math.floor((gap-3)/2));
+  armoryOrder.forEach((item,i)=>{
+    const cx=center+Math.round((i%8-3.5)*gap);
+    const cy=y+105+Math.floor(i/8)*49;
+    const lit=addButton('gear'+item,cx-gap/2,cy-24,gap,48,()=>{cursor=i;});
+    plate(cx-size/2,cy-size/2,size,size,lit);
+    icon(ctx,gearIcon(item),cx,cy,Math.min(32,size-6));
+    if(run?.items[item]) {
+      for(let j=0;j<run.items[item];j++) box(ctx,cx-9+4*j,cy+size/2-5,3,2,gold);
+      if(run.evolved[item]) jewel(ctx,cx+size/2-2,cy-size/2+2,3);
+    }
+  });
+  if(cursor!==16) lastGear=cursor;
+  const id=armoryOrder[lastGear];
   const [name,desc,stat]=gear[id];
-  label(ctx,name.toUpperCase(),center,y+197,cream,2);
-  label(ctx,desc,center,y+222,pale);
-  label(ctx,'Rank 1   '+stat(1),center,y+245,dim);
-  label(ctx,'Rank 5   '+stat(5),center,y+261,gold);
-  button('return',center,y+h-32,122,28,'BACK',back);
+  label(ctx,name.toUpperCase(),center,y+190,cream,2);
+  label(ctx,desc,center,y+213,pale);
+  label(ctx,'Rank 1   '+stat(1),center,y+230,dim);
+  label(ctx,'Rank 5   '+stat(5),center,y+244,gold);
+  cut(ctx,x+17,y+263,w-34,63,6,'#090915');
+  if(evolutions[id]) {
+    const [relic,result,title,detail]=evolutions[id];
+    const state=run?.evolved[id]?'EVOLVED':run?.canEvolve(id)?'READY':'PAIR';
+    icon(ctx,gearIcon(relic),center-119,y+287,25);
+    icon(ctx,result,center+119,y+287,30);
+    label(ctx,state+'   /   '+gear[relic][0],center,y+274,dim);
+    label(ctx,title.toUpperCase(),center,y+289,gold,1,'center',2);
+    label(ctx,detail,center,y+306,pale);
+  } else {
+    label(ctx,'EVOLVES',center,y+271,gold,1,'center',2);
+    weapons.filter(wid=>evolutions[wid][0]===id).forEach((wid,i)=>{
+      label(ctx,gear[wid][0]+'  >  '+evolutions[wid][2],center,y+287+15*i,pale);
+    });
+  }
+  button('return',center,y+h-31,122,28,'BACK',back);
+}
+function pairingHint(id,rank) {
+  if(evolutions[id]) {
+    const [relic,,name]=evolutions[id];
+    if(rank===5&&run.items[relic]) return 'Boss chest ready  >  '+name;
+    return 'Rank 5 + '+gear[relic][0]+'  >  '+name;
+  }
+  const pairs=weapons.filter(w=>evolutions[w][0]===id&&!run.evolved[w]);
+  if(!pairs.length) return 'All paired weapons evolved';
+  const ready=pairs.find(w=>run.items[w]===5);
+  if(ready!==undefined) return 'Boss chest ready  >  '+evolutions[ready][2];
+  return 'Pairs with '+pairs.map(w=>gear[w][0]).join(' / ');
 }
 function drawDraft() {
-  const n=run.options.length, w=Math.min(449,W-30),h=337;
+  const n=run.options.length, w=Math.min(449,W-24),h=371;
   const {x,y}=modal(w,h,run.chest?'TREASURE CHEST':'LEVEL UP',
     (run.chest?'Bonus reward':'Level '+run.level)+'   /   Choose an upgrade');
   const cardW=w-48;
   run.options.forEach((id,i)=>{
-    const yy=y+87+i*64+Math.floor((3-n)*31);
-    const lit=addButton('pick'+i,x+24,yy,cardW,57,()=>pick(i));
-    plate(x+24,yy,cardW,57,lit);
+    const yy=y+83+i*76+Math.floor((3-n)*38);
+    const lit=addButton('pick'+i,x+24,yy,cardW,70,()=>pick(i));
+    plate(x+24,yy,cardW,70,lit);
     const rank=(run.items[id]||0)+1;
     const [name,desc,stat]=gear[id];
     const ax=x+80;
-    icon(ctx,id,x+51,yy+28,36);
+    icon(ctx,gearIcon(id),x+51,yy+34,36);
     label(ctx,name.toUpperCase(),ax,yy+9,lit?cream:gold,1,'left',2);
     label(ctx,rank===1?'NEW':'RANK '+rank,x+w-37,yy+9,lit?'#ffe399':'#80e9eb',1,'right');
     label(ctx,desc,ax,yy+24,pale,1,'left');
     label(ctx,stat(rank),ax,yy+38,lit?'#ffdc93':'#98d9de',1,'left');
-    if(lit) chevron(x+21,yy+28,1);
+    label(ctx,pairingHint(id,rank),ax,yy+52,lit?cream:'#cdb5ef',1,'left');
+    if(lit) chevron(x+21,yy+34,1);
   });
   if(run.canReroll) {
     button('reroll',Math.round(W/2),y+h-33,150,24,'REROLL  ('+run.rerolls+')',reroll);
   } else label(ctx,'Choose your reward',W/2,y+h-36,dim);
+}
+function drawReward() {
+  const {id,kind}=run.reward;
+  const evolved=kind==='evolution',mastery=kind==='mastery';
+  const {y}=modal(Math.min(388,W-24),307,evolved?'WEAPON EVOLVED':'BOSS CHEST');
+  const cx=Math.round(W/2),cy=y+111,age=now-menuSince;
+  for(let i=0;i<32;i++) {
+    const a=i*2.4+age*0.4;
+    const r=27+(i*1.72+age*20)%25;
+    const px=cx+Math.cos(a)*r*1.55,py=cy+Math.sin(a)*r;
+    ctx.globalAlpha=(52-r)/25;
+    diamond(ctx,px,py,i%4===0?2:1,i%2?gold:cream);
+  }
+  ctx.globalAlpha=1;
+  const result=gearIcon(id,run.evolved[id]);
+  const name=run.evolved[id]?evolutions[id][2]:gear[id][0];
+  const preview=age<0.32;
+  icon(ctx,preview?34:result,cx,cy+Math.sin(age*3)*2,preview?52:56);
+  if(evolved) {
+    icon(ctx,gearIcon(id),cx-102,cy,30);
+    icon(ctx,evolutions[id][0],cx+102,cy,30);
+  }
+  label(ctx,name.toUpperCase(),cx,y+167,gold,2);
+  const status=evolved?gear[id][0]+'  +  '+gear[evolutions[id][0]][0]:
+    mastery?'MASTERY '+run.mastery[id]:'RANK '+(run.items[id]-1)+'  >  '+run.items[id];
+  label(ctx,status,cx,y+195,cream);
+  const detail=evolved?evolutions[id][3]:mastery?'+'+run.mastery[id]*15+'% bonus weapon damage':gear[id][2](run.items[id]);
+  label(ctx,detail,cx,y+214,'#9ce5ea');
+  if(!evolved&&!mastery) label(ctx,pairingHint(id,run.items[id]),cx,y+231,dim);
+  button('continue',cx,y+270,154,30,'CONTINUE',acceptReward);
 }
 function stats(y) {
   const x=Math.round(W/2);
@@ -209,20 +274,21 @@ function stats(y) {
   }
 }
 function pauseMenu() {
-  const h=333;
+  const h=364;
   const {y}=modal(Math.min(390,W-23),h,'PAUSED');
   stats(y+68);
   const owned=run.items.map((rank,id)=>({rank,id})).filter(o=>o.rank);
-  const cols=Math.min(owned.length,6);
   owned.forEach(({rank,id},i)=>{
-    const x=Math.round(W/2+(i%6-(Math.min(cols,owned.length-6*Math.floor(i/6))-1)/2)*39);
-    const yy=y+125+Math.floor(i/6)*36+(owned.length<=6?12:0);
-    icon(ctx,id,x,yy,24);
+    const x=Math.round(W/2+(i%8-(Math.min(8,owned.length-8*Math.floor(i/8))-1)/2)*36);
+    const yy=y+125+Math.floor(i/8)*36+(owned.length<=8?12:0);
+    icon(ctx,gearIcon(id,run.evolved[id]),x,yy,24);
+    if(run.evolved[id]) jewel(ctx,x+11,yy-10,2);
     for(let j=0;j<5;j++) box(ctx,x-9+j*4,yy+14,3,2,j<rank?gold:'#504957');
   });
   button('resume',W/2,y+210,170,30,'RESUME',back);
   button('guide',W/2,y+249,170,30,'HOW TO PLAY',()=>openMenu('guide'));
-  button('leave',W/2,y+288,170,30,'END RUN',()=>openMenu('confirm'));
+  button('armory',W/2,y+288,170,30,'ARMORY',()=>openMenu('armory'));
+  button('leave',W/2,y+327,170,30,'END RUN',()=>openMenu('confirm'));
   utilities();
 }
 function finish() {
@@ -231,6 +297,11 @@ function finish() {
     won?'The Spire King has fallen.':'The night claims another knight.');
   stats(y+91);
   label(ctx,'BEST TIME   '+clockText(best),W/2,y+140,gold,1,'center',2);
+  if(won && run.kingChest) {
+    button('claim',W/2,y+188,190,34,'OPEN CHEST',claimKingChest,34);
+    label(ctx,'Claim your reward before continuing.',W/2,y+225,pale);
+    return;
+  }
   button('again',W/2,y+183,184,31,won?'KEEP FIGHTING':'TRY AGAIN',won?continueRun:startRun);
   button('home',W/2,y+225,184,31,'MAIN MENU',goHome);
 }

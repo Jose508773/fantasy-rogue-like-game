@@ -19,13 +19,38 @@ const gear = [
   ['Wind boots', 'Increases movement speed.', n => `+${n*10}% move speed`],
   ['Iron fist', 'Strengthens every weapon.', n => `+${n*14}% damage`],
   ['Sands of time', 'Quickens attacks and dashes.', n => `-${n*8}% cooldowns`],
-  ['Lodestar', 'Draws in distant drops.', n => `+${n*32} pickup range`]
+  ['Lodestar', 'Draws in distant drops.', n => `+${n*32} pickup range`],
+  ['Briar bow', 'Fires a fan of barbed arrows.', n => `${n+1} arrows, ${10+n*5} damage`],
+  ['Rune axe', 'Drops an axe on a nearby foe.', n => `${32+n*14} damage, ${29+n*5} radius`],
+  ['Moon disc', 'Slices foes on its way back.', n => `${15+n*6} damage per pass`],
+  ['Sun bell', 'A holy shockwave pushes foes back.', n => `${13+n*7} damage, ${66+n*8} radius`]
 ];
+// Stable inventory IDs are independent of the positions in the icon sheet.
+const weapons=[0,1,2,3,4,5,12,13,14,15];
+const evolutions={
+  0: [6,24,'Blood cleaver','A full circle slash drains life.'],
+  1: [10,25,'Winter crown','Three lances burst into ice novas.'],
+  2: [9,26,'Hellstorm','A volley of three explosive meteors.'],
+  3: [8,27,'Death halo','Two rings spin in opposite directions.'],
+  4: [11,28,'Skybreaker','Lightning arcs to extra targets.'],
+  5: [7,29,'Plague bloom','Pulses leave a toxic field behind.'],
+  12:[7,30,'Thorn volley','Seven piercing arrows slow foes.'],
+  13:[9,31,'Titan maul','Twin hammers strike with aftershocks.'],
+  14:[11,32,'Eclipse','Twin discs return with a dark blast.'],
+  15:[10,33,'Dawn choir','Three holy waves ring out in turn.']
+};
+function gearIcon(id,evolved=false) {
+  if(evolved) return evolutions[id][1];
+  return id>=12?id+8:id;
+}
 const foes = [
   // Sprite row, health, speed, collision radius, damage, crystal type
   [3, 21, 27, 8, 9, 14], [4, 12, 49, 7, 7, 14],
   [5, 38, 36, 9, 11, 14], [6, 91, 23, 13, 17, 15],
-  [7, 49, 30, 10, 12, 15], [8, 7500, 44, 20, 24, 16]
+  [7, 49, 30, 10, 12, 15], [8, 7500, 44, 20, 24, 16],
+  [9, 29, 44, 9, 10, 14], [10, 16, 48, 7, 8, 14],
+  [11, 38, 34, 9, 8, 15], [12, 132, 17, 16, 19, 15],
+  [13, 175, 38, 14, 10, 16]
 ];
 
 class Run {
@@ -37,9 +62,15 @@ class Run {
     this.level = 1;
     this.xp = 0;
     this.need = 5;
-    this.items = Array(12).fill(0);
+    this.items = Array(gear.length).fill(0);
     this.items[0] = 1;
-    this.cool = Array(6).fill(0);
+    this.cool = Array(gear.length).fill(0);
+    this.evolved = Array(gear.length).fill(false);
+    this.mastery = Array(gear.length).fill(0);
+    this.pending = [];
+    this.reward = null;
+    this.kingChest = null;
+    this.lastDrain = -1;
     this.rerolls = 3;
     this.state = 'play';
     this.player = {x:0, y:0, hp:100, max:100, face:1, move:false, dir:0,
@@ -55,6 +86,9 @@ class Run {
     this.spawnDelay = 0.3;
     this.nextElite = 35;
     this.nextRush = 26;
+    this.rush = 0;
+    this.lich = null;
+    this.nextLich = 90;
     this.shake = 0;
     this.boss = null;
     this.nextBoss = duration;
@@ -73,6 +107,11 @@ class Run {
   get power() { return 1+this.items[9]*0.14; }
   get speed() { return 96+this.items[8]*9.6; }
   get range() { return 44+this.items[11]*32; }
+  canEvolve(id) {
+    return !!evolutions[id] && !this.evolved[id] && this.items[id]===5 &&
+      this.items[evolutions[id][0]]>0;
+  }
+  weaponDamage(id,base) { return base*(1+this.mastery[id]*0.15); }
 
   notify(message) { this.banner = message; this.bannerTime = 2.1; }
   effect(row, at, scale=1, angle=0) {
@@ -114,6 +153,9 @@ class Run {
     const pick = list => list[Math.floor(this.random()*list.length)];
     this.options=[];
     if(owned.length) this.options.push(pick(owned));
+    // Surface one missing partner when a player has invested in a weapon.
+    const missing=weapons.filter(id=>this.items[id]===5&&!this.items[evolutions[id][0]]);
+    if(missing.length) this.options.push(evolutions[pick(missing)][0]);
     while(this.options.length<Math.min(3,pool.length)) {
       const available=pool.filter(id=>!this.options.includes(id));
       this.options.push(pick(available));
@@ -135,13 +177,44 @@ class Run {
   }
   choose(index) {
     if(this.state!=='draft' || this.options[index]===undefined) return;
-    const id=this.options[index];
-    this.items[id]++;
-    if(id===6) { this.player.max+=24; this.heal(32); }
-    if(id<6) this.cool[id]=0;
+    this.rankUp(this.options[index]);
     this.sound('select');
     this.player.inv=Math.max(this.player.inv,0.55);
     this.state='play';
+  }
+  rankUp(id) {
+    this.items[id]++;
+    if(id===6) { this.player.max+=24; this.heal(32); }
+    if(evolutions[id]) this.cool[id]=0;
+  }
+  // A boss chest grants one reward at opening. Its reveal cannot be rerolled.
+  openBossChest(chest) {
+    const index=this.drops.indexOf(chest);
+    const victory=chest===this.kingChest;
+    if(index<0 || !chest.boss || this.state!==(victory?'won':'play')) return;
+    this.drops.splice(index,1);
+    if(victory) this.kingChest=null;
+    let kind='evolution',pool=weapons.filter(id=>this.canEvolve(id));
+    if(!pool.length) {
+      kind='rank';
+      pool=this.items.flatMap((rank,id)=>rank>0&&rank<5?[id]:[]);
+    }
+    // Endless runs and a lone maxed starter still earn a weapon improvement.
+    if(!pool.length) { kind='mastery'; pool=weapons.filter(id=>this.items[id]); }
+    const id=pool[Math.floor(this.random()*pool.length)];
+    if(kind==='evolution') { this.evolved[id]=true; this.cool[id]=0; }
+    else if(kind==='rank') this.rankUp(id);
+    else this.mastery[id]++;
+    this.reward={id,kind,victory};
+    this.state='reward';
+    this.sound('chest');
+    this.effect(5,this.player,1.55);
+  }
+  acceptReward() {
+    if(this.state!=='reward') return;
+    this.state=this.reward.victory?'won':'play';
+    this.reward=null;
+    this.player.inv=Math.max(0.8,this.player.inv);
   }
   dash(x,y) {
     const p=this.player;
@@ -166,14 +239,15 @@ class Run {
     const n=Math.round(damage*this.power);
     e.hp-=n;
     e.flash=0.115;
-    if(force && e.kind!==5) {
+    if(force && e.kind!==5 && e.kind!==10) {
       const a=angleTo(this.player,e);
-      const f=force*(e.elite||e.kind===3?0.32:1);
+      const f=force*(e.elite||e.kind===3||e.kind===9?0.32:1);
       e.kx=Math.cos(a)*f; e.ky=Math.sin(a)*f;
     }
     this.float(e,n,e.slow>0?'#a0faff':'#fff3d6');
     if(e.hp>0) { this.sparks(e,'#ffb67c',3,42); return; }
     this.kills++;
+    if(e===this.lich) this.lich=null;
     this.effect(e.kind===0||e.kind===3?7:6,e,e.elite?1.3:0.71);
     if(e.kind===5) {
       this.boss=null; this.crowns++;
@@ -183,12 +257,18 @@ class Run {
     }
     const roll=this.random();
     this.drop(e, e.elite||roll<0.015 ? 16 : roll<0.085 ? 15 : foes[e.kind][5]);
-    if(e.elite) this.drop(e,13,15);
+    if(e.elite||e.kind===5||e.kind===10) {
+      const chest=this.drop(e,13,15);
+      chest.boss=true;
+      if(e.kind===5) this.kingChest=chest;
+    }
     else if(roll>0.976) this.drop(e,12,-12);
     else if(roll>0.967) this.drop(e,11,12);
   }
   drop(at,id,offset=0) {
-    this.drops.push({id,x:at.x+offset,y:at.y,age:0,pull:false});
+    const drop={id,x:at.x+offset,y:at.y,age:0,pull:false};
+    this.drops.push(drop);
+    return drop;
   }
   collect(dt) {
     const p=this.player;
@@ -206,6 +286,7 @@ class Run {
         d.x+=(p.x-d.x)/dist*step; d.y+=(p.y-d.y)/dist*step;
         continue;
       }
+      if(d.boss) { this.openBossChest(d); return; }
       this.drops.splice(i,1);
       if(d.id===13) { this.offer(true); return; }
       if(d.id===12) { this.heal(25); this.sound('gem'); }
@@ -240,6 +321,7 @@ class Run {
       damage:damage+(elite?6:0)+Math.floor(t/80),kx:0,ky:0,flash:0,slow:0,
       next:1+this.random()*1.8,face:1,phase:this.random()*TAU,scythe:0,
       charge:0, aim:0, wind:0};
+    if(kind===10) e.next=0.8;
     this.enemies.push(e);
     return e;
   }
@@ -254,24 +336,43 @@ class Run {
       this.nextElite+=41;
       this.notify('A warden approaches'); this.sound('boss');
     }
+    if(t>=this.nextLich && t<duration) {
+      this.lich=this.spawn(10,...this.edge(-Math.PI/2),true);
+      this.nextLich=t<210 ? 210 : Infinity;
+      this.notify('The Grave Lich'); this.sound('boss');
+      if(this.nextRush<t+6) this.nextRush=t+6;
+    }
     if(t>=this.nextRush) {
       const a=this.random()*TAU;
-      for(let i=0;i<9+t/18;i++) this.spawn(1,...this.edge(a+i*0.081));
+      const wave=this.rush++%3, kind=[1,6,7][wave];
+      const size=Math.min(36,Math.ceil((9+t/18)*(wave===1?0.55:1)));
+      for(let i=0;i<size;i++) {
+        const side=wave===2 && i%2 ? Math.PI : 0;
+        this.spawn(kind,...this.edge(a+side+i*0.081));
+      }
       this.nextRush+=32;
-      this.notify('Night swarm');
+      this.notify(['Night swarm','Dire wolf pack','Venom brood'][wave]);
     }
     this.spawnDelay-=dt;
     while(this.spawnDelay<=0) {
       this.spawnDelay+=Math.max(0.063,0.68/(1+t/39));
       if(this.enemies.length>225) continue;
       const v=this.random();
-      const kind=t>63&&v<0.095?4:t>45&&v<0.24?3:t>16&&v<0.44?2:v<0.61?0:v<0.83?1:0;
+      // New threats gradually replace part of the baseline horde.
+      let kind=v>=0.61 && v<0.83 ? 1 : 0;
+      if(t>12 && v>=0.44 && v<0.56) kind=7;
+      if(t>16 && v<0.44) kind=2;
+      if(t>25 && v>=0.73 && v<0.83) kind=6;
+      if(t>45 && v<0.24) kind=3;
+      if(t>63 && v<0.095) kind=4;
+      if(t>100 && v>=0.05 && v<0.095) kind=8;
+      if(t>120 && v>=0.095 && v<0.145) kind=9;
       this.spawn(kind,...this.edge());
     }
   }
-  projectile(at,a,speed,type,damage,hits=1,rank=0) {
+  projectile(at,a,speed,type,damage,hits=1,rank=0,evolved=false) {
     this.shots.push({x:at.x,y:at.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,a,
-      type,damage,hits,rank,age:0,touched:new Set()});
+      type,damage,hits,rank,age:0,evolved,touched:new Set()});
   }
   advanceEnemies(dt) {
     const p=this.player;
@@ -280,7 +381,11 @@ class Run {
     for(const e of this.enemies) {
       if(e.hp<=0) continue;
       const a=angleTo(e,p),d=Math.sqrt(distance2(e,p));
-      if(d>maxD && e.kind!==5) { [e.x,e.y]=this.edge(); continue; }
+      if(d>maxD && e.kind!==5 && e.kind!==10) {
+        [e.x,e.y]=this.edge();
+        e.charge=0; e.wind=0;
+        continue;
+      }
       e.face=e.x<p.x?1:-1;
       e.flash-=dt; e.slow-=dt; e.next-=dt; e.scythe-=dt;
       let speed=e.speed*(e.slow>0?0.45:1), dir=a;
@@ -308,6 +413,44 @@ class Run {
         }
         else if(d>95) speed=Math.max(speed,this.speed*1.1)*(d>270?1.8:1.04);
       }
+      if(e.kind===6) {
+        // A wolf commits to its pounce direction while crouching.
+        if(e.wind>0) {
+          speed=0; e.wind-=dt;
+          if(e.wind<=0) e.charge=0.4;
+        } else if(e.charge>0) {
+          e.charge-=dt; speed=260; dir=e.aim;
+          e.face=Math.cos(dir)>0?1:-1;
+        } else if(e.next<=0 && d<126 && d>62) {
+          e.wind=0.38; e.aim=a; e.next=3.1;
+        }
+      }
+      if(e.kind===7) {
+        const skitter=Math.sin(this.time*9+e.phase);
+        dir+=(e.id%2?1:-1)*Math.min(0.79,d/138)+0.3*skitter;
+        speed*=1+0.45*skitter;
+      }
+      if(e.kind===8) {
+        if(d<152) dir-=1.52;
+        if(e.next<=0 && d<215) {
+          for(let i=-1;i<=1;i++) this.projectile(e,a+i*0.32,79,2,e.damage);
+          e.next=4.4;
+        }
+      }
+      if(e.kind===10) {
+        if(d>70) speed=Math.max(speed,this.speed*1.35);
+        else if(d<53) dir+=1.68;
+        if(e.next<=0 && d<220) {
+          e.next=4.8;
+          for(let i=0;i<8;i++) this.projectile(e,a+TAU*i/8,70,2,10);
+          // Raise guards behind the caster, away from the player's feet.
+          for(let i=-1;i<=1;i++) {
+            const b=a+Math.PI+i*1.17;
+            const guard=this.spawn(0,e.x+Math.cos(b)*38,e.y+Math.sin(b)*38);
+            this.sparks(guard,'#c392ff',7,48);
+          }
+        }
+      }
       e.x+=dt*(speed*Math.cos(dir)+e.kx);
       e.y+=dt*(speed*Math.sin(dir)+e.ky);
       e.kx*=Math.max(0,1-8*dt); e.ky*=Math.max(0,1-8*dt);
@@ -332,29 +475,52 @@ class Run {
     }
   }
 
+  blast(at,radius,damage,row,force=0) {
+    this.effect(row,at,radius/42);
+    for(const e of this.enemies) {
+      if(e.hp>0 && distance2(e,at)<(radius+e.r)**2) this.hit(e,damage,force);
+    }
+  }
+  delayBlast(at,delay,radius,damage,row,force=0,weapon=null) {
+    this.pending.push({x:at.x,y:at.y,delay,wait:delay,radius,damage,row,force,weapon});
+  }
+  advanceBlasts(dt) {
+    for(const b of this.pending) {
+      b.wait-=dt;
+      if(b.wait>0) continue;
+      this.blast(b,b.radius,b.damage,b.row,b.force);
+      if(b.row===9) this.sound('boom');
+    }
+    this.pending=this.pending.filter(b=>b.wait>0);
+  }
+  // Share the exact orbit geometry with the renderer, including the reverse ring.
+  blades() {
+    const points=[];
+    const n=this.items[3];
+    for(const radius of this.evolved[3]?[64,95]:[64]) {
+      const sign=radius===64?1:-1;
+      for(let j=0;j<n;j++) {
+        const a=this.orbit*sign+j*TAU/n;
+        points.push({x:this.player.x+radius*Math.cos(a),y:this.player.y+radius*Math.sin(a),radius,sign,a});
+      }
+    }
+    return points;
+  }
   attack(dt) {
     const p=this.player, items=this.items;
     this.orbit+=dt*3.4/this.haste;
+    const blades=this.blades();
     let target=null, best=330**2;
     for(const e of this.enemies) {
       if(e.hp<=0) continue;
-      if(items[3] && e.scythe<=0) {
-        const radius=64;
-        if(Math.abs(Math.sqrt(distance2(e,p))-radius)<e.r+11) {
-          for(let j=0;j<items[3];j++) {
-            const a=this.orbit+j*TAU/items[3];
-            const point={x:p.x+radius*Math.cos(a),y:p.y+radius*Math.sin(a)};
-            if(distance2(point,e)<(e.r+11)**2) {
-              this.hit(e,11+items[3]*4,47); this.effect(2,e,0.5); e.scythe=0.21;
-              break;
-            }
-          }
-        }
+      if(items[3] && e.scythe<=0 && blades.some(point=>distance2(point,e)<(e.r+11)**2)) {
+        this.hit(e,this.weaponDamage(3,11+items[3]*4),47);
+        this.effect(2,e,0.5); e.scythe=0.21;
       }
       const d=distance2(e,p);
       if(e.hp>0 && d<best) { target=e; best=d; }
     }
-    for(let id=0;id<6;id++) {
+    for(const id of weapons) {
       this.cool[id]-=dt;
       const n=items[id];
       if(!n||id===3||this.cool[id]>0||!target) continue;
@@ -366,36 +532,78 @@ class Run {
         }
         if(!target) continue;
       }
-      const a=angleTo(p,target);
+      const a=angleTo(p,target),evo=this.evolved[id];
+      const damage=base=>this.weaponDamage(id,base);
       if(id===0) {
-        const radius=53+n*6;
+        const radius=evo?94:53+n*6;
         if(best>(radius+target.r-2)**2) continue;
         p.swing=0.31; p.face=target.x<p.x?-1:1;
         this.effect(0,p,radius/44,a);
+        if(evo) this.effect(0,p,radius/44,a+Math.PI);
+        const before=this.kills;
         for(const e of this.enemies) {
           const d=distance2(e,p);
-          if(d<=(radius+e.r)**2 && (d<22**2||Math.cos(angleTo(p,e)-a)>-0.09))
-            this.hit(e,18+n*8,168);
+          if(d<=(radius+e.r)**2 && (evo||d<22**2||Math.cos(angleTo(p,e)-a)>-0.09))
+            this.hit(e,damage(evo?72:18+n*8),168);
+        }
+        if(evo && this.kills>before && this.time-this.lastDrain>=1) {
+          this.lastDrain=this.time; this.heal(1);
         }
         this.cool[id]=0.68-n*0.054; this.sound('slash');
       } else if(id===1) {
-        this.projectile(p,a,312,0,17+n*9,n+2,n);
+        for(const da of evo?[-0.39,0,0.39]:[0])
+          this.projectile(p,a+da,312,0,damage(17+n*9),n+2,n,evo);
         this.cool[id]=1-n*0.082; this.sound('ice');
       } else if(id===2) {
-        this.projectile(p,a,216,1,25+n*12,1,n);
+        for(const da of evo?[-0.56,0,0.56]:[0])
+          this.projectile(p,a+da,216,1,damage(25+n*12),1,n,evo);
         this.cool[id]=1.79-n*0.13;
       } else if(id===4) {
         const list=this.enemies.filter(e=>e.hp>0&&distance2(p,e)<240**2)
-          .sort((a,b)=>distance2(p,a)-distance2(p,b)).slice(0,n+1);
+          .sort((a,b)=>distance2(p,a)-distance2(p,b));
         if(!list.length) continue;
-        for(const e of list) { this.hit(e,26+n*10,80); this.effect(4,e,1.52); }
+        const primary=list.slice(0,n+1),secondary=list.slice(n+1);
+        for(const e of primary) {
+          this.hit(e,damage(evo?100:26+n*10),80); this.effect(4,e,1.52);
+          if(!evo) continue;
+          const j=secondary.findIndex(b=>distance2(b,e)<120**2);
+          if(j===-1) continue;
+          const [b]=secondary.splice(j,1);
+          this.hit(b,damage(90),65); this.effect(4,b,0.83);
+          this.fx.push({row:4,x:e.x,y:e.y,toX:b.x,toY:b.y,age:0});
+        }
         this.cool[id]=2.38-n*0.125; this.sound('zap');
       } else if(id===5) {
         const radius=57+n*9;
         if(best>(radius+target.r)**2) continue;
-        this.effect(3,p,radius/42);
-        for(const e of this.enemies) if(distance2(p,e)<(radius+e.r)**2) this.hit(e,8+n*5);
+        this.blast(p,radius,damage(8+n*5),3);
+        if(evo) for(let j=1;j<=3;j++) this.delayBlast(p,0.4*j,83,damage(15),3);
         this.cool[id]=1.19-n*0.068; this.sound('pulse');
+      } else if(id===12) {
+        const count=evo?7:n+1;
+        for(let j=0;j<count;j++) {
+          const offset=j===0?0:Math.ceil(j/2)*(j%2?1:-1)*0.19;
+          this.projectile(p,a+offset,370,3,damage(10+n*5),evo?4:1,n,evo);
+        }
+        this.cool[id]=1.15-n*0.071; this.sound('ice');
+      } else if(id===13) {
+        const marks=[target];
+        if(evo) marks.push(this.enemies.find(e=>e.hp>0&&distance2(e,target)>70**2&&distance2(p,e)<260**2)||target);
+        marks.forEach((mark,i)=>{
+          const delay=0.26+i*0.18;
+          this.delayBlast(mark,delay,29+n*5,damage(32+n*14),9,118,gearIcon(id,evo));
+          if(evo) this.delayBlast(mark,delay+0.25,68,damage(42),9,64);
+        });
+        this.cool[id]=2.2-n*0.145;
+      } else if(id===14) {
+        for(const da of evo?[0,Math.PI]:[0]) this.projectile(p,a+da,310,4,damage(15+n*6),100,n,evo);
+        this.cool[id]=1.9-n*0.12; this.sound('slash');
+      } else if(id===15) {
+        const radius=66+n*8;
+        if(best>(radius+target.r)**2) continue;
+        this.blast(p,radius,damage(13+n*7),8,200);
+        if(evo) for(let i=1;i<=2;i++) this.delayBlast(p,0.37*i,radius+17*i,damage(41),8,92);
+        this.cool[id]=2.85-n*0.15; this.sound('pulse');
       }
       this.cool[id]*=this.haste;
     }
@@ -403,7 +611,17 @@ class Run {
   advanceShots(dt) {
     for(const s of this.shots) {
       if(this.state!=='play') break;
-      s.x+=s.vx*dt; s.y+=s.vy*dt; s.age+=dt;
+      s.age+=dt;
+      if(s.type===4 && s.age>=0.56) {
+        if(!s.returning) { s.touched.clear(); s.returning=true; }
+        s.a=angleTo(s,this.player);
+        s.vx=Math.cos(s.a)*420; s.vy=Math.sin(s.a)*420;
+        if(distance2(s,this.player)<(10+dt*420)**2) {
+          if(s.evolved) this.blast(s,60,s.damage,2,55);
+          s.hits=0; continue;
+        }
+      }
+      s.x+=s.vx*dt; s.y+=s.vy*dt;
       if(s.type===2) {
         if(distance2(s,this.player)<12**2) { this.hurt(s.damage); s.hits=0; }
         continue;
@@ -413,11 +631,18 @@ class Run {
         s.hits--; s.touched.add(e.id);
         if(s.type===0) {
           e.slow=1.8; this.hit(e,s.damage,56); this.sparks(e,'#76faff',6);
-        } else {
+          if(s.evolved && s.touched.size===1) {
+            this.blast(e,43,s.damage*0.5,10);
+            for(const b of this.enemies) if(distance2(e,b)<(43+b.r)**2) b.slow=2.2;
+          }
+        } else if(s.type===1) {
           const radius=36+s.rank*5;
-          this.effect(1,s,radius/42); this.sound('boom');
-          for(const b of this.enemies)
-            if(distance2(b,s)<(radius+b.r)**2) this.hit(b,s.damage,98);
+          this.blast(s,radius,s.damage,1,98); this.sound('boom');
+        } else if(s.type===3) {
+          if(s.evolved) e.slow=1.5;
+          this.hit(e,s.damage,36); this.sparks(s,'#7ef896',4,48);
+        } else if(s.type===4) {
+          this.hit(e,s.damage,30); this.sparks(s,'#d2afff',4,52);
         }
         if(s.hits<=0) break;
       }
@@ -453,6 +678,8 @@ class Run {
       p.x+=this.speed*dt*Math.cos(p.dir); p.y+=this.speed*dt*Math.sin(p.dir);
     }
     this.waves(dt);
+    this.advanceBlasts(dt);
+    if(this.state!=='play') return;
     this.attack(dt);
     if(this.state!=='play') return;
     this.advanceShots(dt);
@@ -462,5 +689,5 @@ class Run {
     if(this.state==='play') this.collect(dt);
   }
 }
-Run.rates=[32,22,30,16,30,16,22,30];
-if(typeof module!=='undefined') module.exports={Run,gear};
+Run.rates=[32,22,30,16,30,16,22,30,18,26,21];
+if(typeof module!=='undefined') module.exports={Run,gear,weapons,evolutions,gearIcon};

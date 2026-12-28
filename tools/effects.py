@@ -507,12 +507,362 @@ UUUuUuuuuuuRrrRRR
         R
 """, "fb2651", [(8, 8, 2, "U"), (18, 15, 1, "u")])
 
+    # Briar bow, rune axe, moon disc and sun bell.
+    yield icon("""
+   h
+   HhG
+   NhHG
+   tOGhH  h
+  t  NgHhHh
+  t    NGHg
+  t    nNhhG
+ t      onGg   H
+ t      oNn    HHh
+HhG     ooN   GHHHHh
+GhoOOOOOOOOOOO******Hh
+HhG     oNn   GHHHHh
+ t      nNM    HHh
+ t     nNGhg   H
+  t   GGGHg
+  t  GgGhHG
+  t oNGH Gh
+   tNHhG  h
+   NHhg
+   Hg
+   h
+""", "18a941", [(9, 7, 2, "H"), (18, 6, 1, "H")],
+               {**PALETTE, "g": rgba("164429"), "G": rgba("319436"),
+                "h": rgba("85ec37"), "H": rgba("e4ff92")})
+
+    yield icon("""
+     O    O    O
+    *N   OoN   N*
+   *oN  oooNN  No*
+  *oNNNoNnnnNoNNNo*
+ ToNNnNnnMMMnnNnNNoT
+ OoNMooMMNONMMooMNoO
+*oNMoMoMnO*OnMoMoMNo*
+*oNMooMMNONONMMooMNo*
+ToNNnMnnNMnMNnnMnNNoT
+ ToNoNnNooooONnNoNoT
+  ToNMm mNnMm mMNoT
+   Ton   nMm   noT
+    on   NnM   no
+    o   oooNn   o
+         Mnm
+         nMm
+         Mnm
+         nMm
+        oOoNn
+        nNOnM
+          N
+""", "ff9325", [(5, 6, 2, "O"), (17, 12, 1, "o")])
+
+    yield icon("""
+       tTT****TTtt
+     T***TTttSSSSsts
+   T**TTtSSstT
+  T**TtSsoO
+ T**TtSoN
+ T*TTsOn
+T**Ttso
+T*TtSsn
+T*TtSs   T
+T*TsNo  *T*
+T*TtSs   T
+tTTtSsN
+ TTTtSNo
+ tTTTtSNo
+  TTTTtSNno
+   tTTTttSssst
+     tTTTTttttttTTS
+       StttTTTTTt
+""", "a0b6ff", [(5, 6, 2, "T"), (17, 10, 3, "C")])
+
+    yield icon("""
+        oOoN
+       ON  On
+       ON  On
+      oOoOOooN
+    oO*oooNNooNn
+   oO*OoNNNnNNoNn
+   Oo*ONNnnnnNNoN
+  oO*OoNNnnMnnNoNn
+  oO*OoNNnMMMnNoNn
+  oOOooNNnnMnnNoNn
+  oONNOOoNNNoooNnn
+ oONooNNNnnnnNNoNnn
+ OoooooooNNNNNNoNNn
+oOO*******OOOOOoooNn
+OnnnnnnnnnnnnnnnnNnn
+ NMmmmmmoOoNnmmmmMn
+        ONNnn
+         Nnn
+""", "ef9c18", [(8, 8, 2, "O"), (19, 5, 2, "o"), (3, 10, 1, "O")])
+
+    # Evolved weapons.
+    yield icon("""
+              r   Uu
+              RruU*Ur
+              uU**Uur
+             uU*UUuRr
+            uU*UuuRRr
+           uU*UuuRrUu
+          uU*UuuRrRu
+  s      uU*UuuRrRu
+  Ts    uU*UuuRrRu
+  tSt  uU*UuuRrRu
+  stTt U*UuuRrRu
+   sStSoUuuRrRu
+    soOUURRrRu
+     NO*UuNnn   St
+    MNoURRNoTTttS
+   ur#NnnNStSsss
+  uR#   sS
+ OUr
+oRrn
+ mr
+""", "ff162c", [(16, 5, 2, "U"), (11, 8, 1, "O"), (19, 12, 1, "u")])
+
+    yield icon("""
+         *
+        *Cc
+        *Cc
+C      *CCcB      C
+*C     *CcBc     C*
+*Cc    *CcBc    C*C
+C*Cc   C*cCB   C*Cc
+c*Ccb   *Cc   C*CcB
+c*Ccb   *Cc   C*CcB
+ c*Cc c *Cc C *CcB
+ c*Cc cC*C*C* *CcB
+  c**C*C***C*C*CC
+  cC*CC**c**CC*CB
+   cC*C*CbC*C*CB
+    C*C*Cbc*C*C
+    cCC*Cbc*CCB
+    CBcc*CccBcC
+    C*cC***CccC
+    cCBccCcBcBB
+        CcB
+         B
+""", "1199ff", [(5, 8, 2, "C"), (17, 6, 1, "C"), (12, 16, 2, "C")])
+
+    yield icon("""
+           u       U
+         uu      uU
+     u  uR      uUu  u
+    uu uRu    uUuRr u
+   uUuRuR    uUNRr Ru
+  uUUNuR    uUoNRruRr
+ uU*ONu    uUoouuRur
+uU*ONuR   uUoONuur
+uUoNuR   uUoOoNuR
+ RRRr   uUO*OoNuR  U
+       uUO**OoNu  uR
+      uUO***ONuR uRr
+     uUO***OouR uURu
+    uUO***OouR uUNuRr
+   uUO***OouR uUoNuR
+   uOoOOOouR uUOouR
+   RNNNNuRr uUO*Ou
+    RuuRr   uUoNuR
+             Ruur
+""", "ed1509", [(5, 9, 1, "O"), (9, 14, 2, "O"), (18, 12, 1, "U")])
+
+    yield icon("""
+    Q*Qq      qQ*Q
+  Q**qPqQ    QqPq**Q
+ Q*qp  Noq  qoN  pq*Q
+ *qp  pPoq  qoPp  pq*
+Qqp  ppOoQ  QoOpp  pqQ
+Qp  qPPpP    PpPPq  pQ
+q  Pp qPt    tPq pP  q
+P    tSsS    SsSt    P
+    S   tT  Tt   S
+         tTTt
+         sQQs
+        tSPPSs
+       tSs  sSt
+      tSs    sSt
+     tSs      sSt
+    tSs        sSt
+   oQN          NQo
+   qP            Pq
+  Pp              pP
+""", "b014fe", [(6, 5, 2, "Q"), (18, 6, 2, "Q"), (12, 12, 1, "q")])
+
+    yield icon("""
+           OOO**
+          O***Oo
+   O     O***Oo     O
+  O*    O***Oo     O*
+  O*o  O***Oo    O**o
+ O**o O***Oo    O**o
+ O*OoO***Oo   O**Oo
+ o*OOOO*Oo  O***Oo
+ nO**O***OOO**Oo
+  nOOO*******Oo
+   oO*******Oo
+  oOOOOO***OooN
+  NnonO***OoONo
+     O***Oo  nNo
+    O***Oo     o
+   O**OOo
+   O*OO
+  O*Oo
+ OOo
+ Oo
+O
+""", "ffd000", [(6, 5, 2, "O"), (15, 16, 2, "o")])
+
+    yield icon("""
+         H
+        H*H
+   H   H*hHh    H
+  HhH  HhGhh  HHh
+  h*HhGhhGhhGH**h
+  hH*hhGhghGhhhHG
+  GhhHhGgggGhhGG
+ HhGhggHHHHHggGGhhH
+H**HhGH*****HGGhH**H
+hHHhGH*gHHHg*HGhHhhG
+ GhhGHgggHgggHGhhGG
+  GghGHHHgHHHGhgg
+  HhhGGHHHHHGGhhH
+ H*hHGhGhghGhGHh*H
+ hHhG hGhgGhG GhhG
+ hhG  GhHGhHG  GGh
+ H    GhHGHhG    h
+       GhHhG
+        GhG
+         G
+""", "24ffa1", [(6, 6, 1, "H"), (16, 7, 2, "h"), (8, 16, 1, "H")])
+
+    yield icon("""
+    Hh          HH*
+    H*Hh    hHH***H
+    OH*Hh hHH*HGHh
+   HhGHH*H*HHG  h
+   HghGhhHHhGG
+  h GghHH*HhH
+  H  ghGHhGhhH    H
+ H     GHHHhG     *H
+ H  h GhoOohG    H**H
+HhHHHHHOO*OOHHHHH****H
+HhhhhhGoOOoNGhhhhH**H
+ h  h  ghGhG      *H
+ H     GHHHhG     H
+  H  ghGHhGhhH
+  h GghHH*HhH
+   HghGhhHHhGG
+   HhGHH*H*HHG  h
+    OH*Hh hHH*HGHh
+    H*Hh    hHH***H
+    Hh          HH*
+""", "00ef63", [(11, 6, 1, "H"), (6, 11, 2, "H"), (17, 18, 1, "H")],
+               {**PALETTE, "G": rgba("11a55b"), "h": rgba("36ee5d"), "H": rgba("caff79")})
+
+    yield icon("""
+         Tt   u
+        T*TS uR   u
+       T*toSNuu  uR
+      T*tonNNoNUuN
+  u  T*toNO*oNnnN
+ uR  *tnoN**oNNmM
+uNu  toNNNOoNNmMsS
+ uNuu nNNnONnMsSSt
+ uNUNu nMnnNMStT*TS
+  uoONu onmMtT*TStS
+   uNnnnoOoT*TStSS
+    uUNonnNOTStSS
+     uoNoMNntSSS
+     NSsnNom S
+    nMs  mn
+   nMs
+  NoM
+ oNu
+NoR
+mM
+""", "f6561c", [(12, 6, 2, "O"), (7, 10, 1, "o"), (17, 13, 2, "T")])
+
+    yield icon("""
+          Q
+        qQ*Qq
+      qQQ*Q*QQq
+   q Q*QpppppqQQ  q
+    Q*pp######pQQ
+   Q*pp########pqQ
+  qQp###########pQq
+  Qqp###########pqQ
+ qQp#############pQq
+ QQp#############pQQ
+Q*qp#############pq*Q
+ QQp#############pQQ
+ qQp#############pQq
+  Qqp###########pqQ
+  qQp###########pQq
+   Qqp#########pQQ
+    QQp#######pQ*
+   q QQQpppppQQ*  q
+      qQQ*Q*QQq
+        qQ*Qq
+          Q
+""", "992aff", [(6, 6, 3, "Q"), (17, 17, 2, "Q"), (12, 3, 1, "Q")])
+
+    yield icon("""
+          *
+       oO***Oo
+      Oo  O  oO
+       oO***Oo
+*        o*o         *
+T*T     O***ON     T*T
+ ***T  O*OoooON  T***
+ T***TO*OoNNNoONT***T
+ tTT*T*OoNNNnNoOT*TTt
+  *T*T*OoN*ONNoOT*T*
+  T**TOoNO*ONNoOT**T
+   tT*OoNNONNnoO*Tt
+    T*OoONNNNooO*T
+     O**OOOOO*OoN
+    O*******OOOoNn
+    ooooooNNNNNNnn
+      nnmO*ONnmm
+         oONn
+          Nn
+""", "ffd13c", [(11, 3, 2, "O"), (5, 8, 1, "T"), (17, 15, 2, "O")])
+
+    # Spire King's chest.
+    yield icon("""
+          O*
+    O    Oo*o    O
+    Oo   OUUo   oO
+  o OoN oOURoo NoO o
+  OoONoOoNNNNoOoNOoO
+  oNNooOOOOOOOOooNNo
+ o*OONNNNonnnNNNNOO*o
+ oONoUuuuuuuuuuuuNoOo
+ oNoNuRRRRRRRRRRuNoNo
+ oNoNURrrrRRrrrRUNoNo
+oOooOOooO****OooOOooOo
+ONNnoNNoOUUuUoONNonnNO
+ nMMrRrnOU*UuoNrrRMmn
+oOOooOOoOUuRuoOOOoooOo
+oNNnnnnNOuRRuONnnnnNNo
+ oOONuRnONuRoOnRuNOOo
+ oNnNuRrnONNonrRuNnNo
+ oOoNuRrrnnnnrrRuNoOo
+oOOooOOOOOOOOOOOOooOOo
+ nnnnmnnnnnnnnnnmnnnn
+ ooN              Noo
+""", "ff2d15", [(4, 8, 2, "O"), (12, 4, 1, "O"), (18, 16, 2, "o")])
+
 
 def icon_sheet():
     sheet = Sprite()
     for index, image in enumerate(icons()):
         sheet.stamp(image, index * 24, 0, 24)
-    return png(480, 24, sheet)
+    return png(840, 24, sheet)
 
 
 # The 96-pixel effects share a center at (48, 48). The bolt strikes at (48, 76).
@@ -763,13 +1113,114 @@ def blood(f):
     return sprite
 
 
+def holy_wave(f):
+    sprite = Sprite()
+    r = (9, 18, 26, 33, 38, 41, 43, 44)[f]
+    power = (0.7, 0.95, 1, 1, 0.82, 0.58, 0.31, 0.1)[f]
+    # Two counter-rotating bands of light and a thin rim of moving sun rays.
+    for y in range(96):
+        for x in range(96):
+            a = math.atan2(y - 48, x - 48)
+            d = r - math.hypot(x - 48, y - 48)
+            if abs(d - 4) < 9:
+                sprite.put(x, y, rgba("ffad14", round(128 * power * (1 - abs(d - 4) / 9))))
+            if abs(d) < 1.15 or abs(d - 8) < 0.65:
+                sprite.put(x, y, rgba("ffec6d", round(250 * power)))
+            if abs(d - 4) < 0.72 and math.sin(a * 16 - f * 0.67) > -0.28:
+                sprite.put(x, y, rgba("fffdd4", round(248 * power)))
+            if 8 < d < 14 + 4 * math.cos(a * 8 + f * 0.32) and math.cos(a * 64) > 0.55:
+                sprite.put(x, y, rgba("ffba22", round(148 * power)))
+    for i in range(8):
+        a = i * math.pi / 4 - f * 0.04
+        x, y = polar(a, r - 4)
+        k = round(4 * power)
+        for j in range(-k, k + 1):
+            for sign in (-1, 1):
+                sprite.put(x + sign * (k - abs(j)), y + j, rgba("ffce50", round(242 * power)))
+        if k > 0:
+            sprite.spark(x, y, k + 1, rgba("fffede", round(255 * power)))
+    particles(sprite, f, 130, 20, rgba("ffec8c"), 46)
+    return sprite
+
+
+def axe_slam(f):
+    sprite = Sprite()
+    power = (0.65, 1, 1, 0.9, 0.73, 0.55, 0.29, 0.12)[f]
+    radius = (6, 15, 29, 35, 39, 41, 42, 43)[f]
+    sprite.glow(48, 48, radius, rgba("ff7410", round(172 * power)))
+    rng = random.Random(611)
+    # Cracks race outward from the point of impact, then cool from inside out.
+    for i in range(10):
+        a = i * math.tau / 10 + rng.uniform(-0.22, 0.22)
+        points = [polar(a, 1)]
+        for j in range(1, 6):
+            points.append(polar(a + rng.uniform(-0.16, 0.16), radius * j / 5))
+        for j, (p, q) in enumerate(zip(points, points[1:])):
+            if j < f - 3:
+                continue
+            sprite.stroke(p, q, 2, rgba("802521", round(220 * power)), 1)
+            sprite.stroke(p, q, 1, rgba("ff7f16", round(230 * power)))
+            sprite.stroke(p, q, 0, rgba("ffda74", round(225 * power)))
+    # A hot silver impact flash and fragments from the ground.
+    if f < 5:
+        for i in range(8):
+            a = i * math.pi / 4 + 0.28
+            d = (13, 32, 37, 27, 13)[f] * (0.52 if i % 2 else 1)
+            tip = polar(a, d)
+            sprite.stroke((48, 48), tip, d * 0.24, rgba("8286b0"))
+            sprite.stroke((48, 48), tip, d * 0.16, rgba("dde8f7"))
+            sprite.stroke((48, 48), tip, d * 0.08, WHITE)
+        sprite.spark(48, 48, round(12 * power), WHITE)
+    for _ in range(19):
+        a = rng.uniform(0, math.tau)
+        x, y = polar(a, radius * rng.uniform(0.52, 1))
+        y -= math.sin(f * math.pi / 7) * 6
+        r = round(rng.uniform(0.6, 2.7) * power)
+        if r:
+            sprite.dot(x, y, r, rgba("47435c"))
+            sprite.dot(x - 1, y - 1, r - 1, rgba("fbcca0"))
+    particles(sprite, f, 778, 33, rgba("ff9933"), 45)
+    return sprite
+
+
+def ice_nova(f):
+    sprite = Sprite()
+    tip = (8, 17, 28, 36, 40, 42, 43, 44)[f]
+    root = (0, 1, 4, 9, 17, 24, 33, 39)[f]
+    power = (0.62, 0.89, 1, 1, 0.85, 0.6, 0.36, 0.12)[f]
+    # Six long faceted ice crystals with shorter shards between them.
+    for i in range(12):
+        a = math.pi * i / 6 - math.pi / 2
+        size = 1 if i % 2 == 0 else 0.74
+        x, y = polar(a, tip * size)
+        sprite.glow(x, y, 10, rgba("17c7ff", round(166 * power)))
+        for j in range(root, tip + 1):
+            t = (j - root) / (tip - root)
+            width = round(5 * (1 - abs(0.4 - t) / (0.4 if t < 0.4 else 0.6)) * power * size)
+            at = polar(a, j * size)
+            for k in range(-width, width + 1):
+                point = polar(a + math.pi / 2, k, at)
+                color = ("f6ffff" if k == -width else "79fcff" if k <= 0
+                         else "2da8ff" if k < width else "335bd0")
+                sprite.put(*point, rgba(color, round(255 * power)))
+        if power > 0.4 and i % 2 == 0:
+            sprite.spark(x, y, round(3 * power), rgba("dcffff"))
+    if f < 4:
+        sprite.spark(48, 48, (8, 12, 8, 4)[f], rgba("dcffff"))
+    particles(sprite, f, 6, 30, rgba("90f4ff"), 46)
+    return sprite
+
+
+EFFECTS = (slash, explosion, arcane_hit, poison, lightning, level_up,
+           death, blood, holy_wave, axe_slam, ice_nova)
+
+
 def effect_sheet():
     sheet = Sprite()
-    for row, effect in enumerate((slash, explosion, arcane_hit, poison,
-                                  lightning, level_up, death, blood)):
+    for row, effect in enumerate(EFFECTS):
         for frame in range(8):
             sheet.stamp(effect(frame), frame * 96, row * 96, 96)
-    return png(768, 768, sheet)
+    return png(768, 96 * len(EFFECTS), sheet)
 
 
 if __name__ == "__main__":
