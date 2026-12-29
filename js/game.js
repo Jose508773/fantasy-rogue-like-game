@@ -10,7 +10,8 @@ const storage={
   get(key) { try { return localStorage.getItem('duskspire.'+key); } catch { return null; } },
   set(key,value) { try { localStorage.setItem('duskspire.'+key,value); } catch { /* local storage is optional */ } }
 };
-let muted=storage.get('mute')==='true',best=Number(storage.get('best'))||0;
+let muted=storage.get('mute')==='true';
+const scores={standard:Number(storage.get('bestStandard'))||0, quick:Number(storage.get('best'))||0};
 AudioFX.mute(muted);
 
 function sizeScreen() {
@@ -33,7 +34,12 @@ async function toggleFull() {
   } catch { /* the host may disallow fullscreen */ }
 }
 function record() {
-  if(run && run.time>best) {best=Math.floor(run.time);storage.set('best',best);}
+  if(!run) return;
+  const mode=run.quick?'quick':'standard';
+  if(run.time>scores[mode]) {
+    scores[mode]=Math.floor(run.time);
+    storage.set(run.quick?'best':'bestStandard',scores[mode]);
+  }
 }
 function openMenu(next,focus=0) {
   view=next; cursor=focus; hover=''; buttons=[]; menuSince=now;
@@ -45,8 +51,8 @@ function openMenu(next,focus=0) {
   if(view==='dead'||view==='won') record();
   paint();
 }
-function startRun() {
-  run=new Run(AudioFX.play); run.view={w:field.width,h:field.height};
+function startRun(mode='standard') {
+  run=new Run(AudioFX.play,Math.random,mode); run.view={w:field.width,h:field.height};
   for(const site of World.caches()) run.drop(site,13);
   held.clear();
   AudioFX.restart(); AudioFX.play('start');
@@ -75,9 +81,13 @@ function claimKingChest() {
 function reroll() {
   run.reroll(); cursor=0;
 }
+function chooseEvent(index) {
+  if(now-menuSince>=0.2 && NightEvents.choose(run,index)) openMenu('play');
+}
 function back() {
-  if(view==='guide') openMenu(run?'pause':'title',run?1:2);
-  else if(view==='armory') openMenu(run?'pause':'title',run?2:1);
+  if(view==='guide') openMenu(run?'pause':'title',run?1:3);
+  else if(view==='armory') openMenu(run?'pause':'title',2);
+  else if(view==='event') chooseEvent(run.event.choices.length-1);
   else if(view==='reward') acceptReward();
   else if(view==='won'&&run.kingChest) claimKingChest();
   else if(view==='play') openMenu('pause');
@@ -99,6 +109,7 @@ function paint() {
   if(view==='armory') armory();
   if(view==='draft') drawDraft();
   if(view==='reward') drawReward();
+  if(view==='event') drawEvent();
   if(view==='pause') pauseMenu();
   if(view==='confirm') confirmEnd();
   if(view==='dead'||view==='won') finish();
@@ -124,6 +135,7 @@ function key(e) {
     return;
   }
   if(view==='draft') {
+    if(run.chest && now-menuSince<0.85) return;
     if(code==='KeyR') return reroll();
     if(/^Digit[123]$/.test(code) && run.options[+e.key-1]!==undefined) return pick(+e.key-1);
   }
@@ -210,7 +222,9 @@ function boot() {
       while(debt>=1/60 && view==='play') {
         run.update(1/60,x,y);
         debt-=1/60;
-        if(run.state!=='play') {debt=0;openMenu(run.state);}
+        // Boss deaths still need fixed updates to finish their animation.
+        // Only a screen that accepts input should suspend the simulation.
+        if(run.state!=='play' && run.state!=='slain') {debt=0;openMenu(run.state);}
       }
     }
     paint();

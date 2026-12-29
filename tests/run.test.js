@@ -3,18 +3,21 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { Run, weapons } = require('../js/run.js');
+const Bosses = require('../js/bosses.js');
+const NightEvents = require('../js/events.js');
 
 // Use a repeatable stream without replacing the global random number generator.
-function seededRun(seed = 1) {
+function seededRun(seed = 1, mode='standard') {
   return new Run(undefined, () => {
     seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
     return seed / 4294967296;
-  });
+  }, mode);
 }
 
 function arena() {
   const run = seededRun();
   run.enemies.length = 0;
+  run.critChance = 0;
   return run;
 }
 
@@ -142,9 +145,10 @@ test('each warden drops one sealed reward, followed by its separate crystal leve
   run.hit(elite, elite.hp);
   run.hit(elite, 1);
   assert.equal(run.kills, 1);
-  assert.deepEqual(run.drops.map(d => d.id), [16, 13]);
+  assert.deepEqual(run.drops.map(d => d.id), [16, 13, 17]);
   const chest = run.drops[1];
   run.collect(0.2);
+  assert.equal(run.gold, 10);
   assert.equal(run.state, 'reward');
   assert.deepEqual(run.reward, { id: 0, kind: 'rank', victory: false });
   assert.equal(run.canReroll, false);
@@ -297,11 +301,16 @@ test('a lethal projectile ends the collision pass before the opposite side can a
   for (const playerFirst of [false, true]) {
     const run = arena();
     run.player.hp = 1;
-    const boss = run.boss = run.spawn(5, 130, 0);
+    const boss = Bosses.spawn(run, 5);
+    boss.intro = run.player.inv = 0;
     const hostile = () => run.projectile(run.player, 0, 0, 2, 10);
     const friendly = () => run.projectile(boss, 0, 0, 0, boss.max);
     for (const fire of playerFirst ? [friendly, hostile] : [hostile, friendly]) fire();
     run.advanceShots(1 / 60);
+    if(playerFirst) {
+      assert.equal(run.state, 'slain');
+      run.update(1.5);
+    }
     assert.equal(run.state, playerFirst ? 'won' : 'dead');
     assert.equal(run.player.hp, playerFirst ? 1 : 0);
     assert.equal(run.crowns, playerFirst ? 1 : 0);
@@ -494,7 +503,7 @@ for (const evolved of [false, true]) {
 test('menus freeze the simulation and reject dashes', () => {
   const run = seededRun();
   run.update(0.05, 1, 0);
-  for (const state of ['draft', 'reward', 'pause', 'won', 'dead']) {
+  for (const state of ['draft', 'reward', 'event', 'pause', 'won', 'dead']) {
     run.state = state;
     const before = JSON.stringify(run);
     run.dash(1, 0);
@@ -522,31 +531,105 @@ test('the wolf commits to its pounce and the Void eye fires a three-shot fan', (
   assert.ok(run.shots[0].vy * run.shots[2].vy < 0);
 });
 
-test('the Grave Lich summons guards, drops a reward and returns before the King', () => {
+test('orbiting blades can strike a boss again after their contact cooldown', () => {
+  const run = equipped(3);
+  const b = Bosses.spawn(run, 10);
+  b.x = 64; b.y = 0;
+  run.attack(0);
+  assert.equal(b.hp, b.max);
+  b.intro = 0;
+  run.attack(0);
+  run.attack(0);
+  assert.equal(b.hp, b.max-15);
+  run.advanceEnemies(0.22);
+  run.attack(0);
+  assert.equal(b.hp, b.max-30);
+});
+
+test('the Grave Lich locks targets before summoning guards and firing its volley', () => {
   const run = arena();
-  run.nextElite = run.nextRush = Infinity;
-  for (const time of [90, 210]) {
-    run.time = time;
-    run.waves(1 / 60);
-    const lich = run.lich;
-    assert.equal(lich.kind, 10);
-    const guards = run.enemies.length;
-    lich.next = 0;
-    run.advanceEnemies(1 / 60);
-    assert.equal(run.enemies.length, guards + 3);
-    assert.equal(run.shots.length, 8);
-    run.shots.length = 0;
-    run.hit(lich, lich.max);
-    assert.equal(run.lich, null);
-    run.player.x = lich.x;
-    run.player.y = lich.y;
-    run.collect(0.2);
-    assert.equal(run.state, 'reward');
-    assert.equal(run.reward.victory, false);
-    run.acceptReward();
-    assert.equal(run.state, 'play');
-  }
-  assert.equal(run.crowns, 0);
+  const lich = Bosses.spawn(run, 10);
+  run.hit(lich, lich.max);
+  assert.equal(lich.hp, lich.max);
+  lich.intro = lich.next = run.player.inv = 0;
+  run.advanceEnemies(1 / 60);
+  assert.equal(lich.spell, 'Grave pact');
+  assert.ok(lich.cast > 0 && Bosses.inside(lich.marks[0], run.player));
+  assert.equal(run.enemies.length, 1);
+  run.player.y = 120;
+  assert.ok(lich.marks.every(m => !Bosses.inside(m, run.player)));
+  Bosses.move(run, lich, lich.cast);
+  assert.equal(run.enemies.length, 4);
+  assert.equal(run.player.hp, run.player.max);
+  run.player.y = 0;
+  Bosses.move(run, lich, lich.next);
+  assert.equal(lich.spell, 'Soul volley');
+  const angles = lich.marks.map(mark => mark.angle);
+  Bosses.move(run, lich, lich.cast);
+  assert.equal(angles.length, 10);
+  assert.deepEqual(run.shots.map(shot => shot.a), angles);
+});
+
+for(const kind of [10, 11, 5]) {
+  test(Bosses.list[kind].name+' changes phase at 65% and enrages strictly below 30%', () => {
+    const run = arena();
+    const b = Bosses.spawn(run, kind);
+    b.intro = b.next = 0;
+    Bosses.move(run, b, 1 / 60);
+    const windup = b.cast;
+    assert.ok(b.marks.length && windup > 0);
+    run.hit(b, b.max * 0.35);
+    assert.equal(b.phase, 2);
+    assert.equal(b.marks.length, 0);
+    run.hit(b, b.max);
+    assert.ok(b.hp > 0);
+    Bosses.move(run, b, b.guard);
+    run.hit(b, b.max * 0.35);
+    assert.equal(b.phase, 2);
+    run.hit(b, 1);
+    assert.equal(b.phase, 3);
+    Bosses.move(run, b, b.guard);
+    Bosses.move(run, b, b.next);
+    assert.ok(b.cast > 0 && b.cast < windup);
+    assert.ok(b.marks.length >= 5);
+  });
+}
+
+test('Wyrm fire hits inside the marked lane only when the windup ends', () => {
+  const run = arena();
+  const b = Bosses.spawn(run, 11);
+  b.intro = b.next = run.player.inv = 0;
+  Bosses.move(run, b, 1 / 60);
+  assert.equal(b.marks.length, 3);
+  assert.equal(run.player.hp, 100);
+  assert.ok(Bosses.inside(b.marks[1], run.player));
+  assert.ok(!Bosses.inside(b.marks[1], {x: b.x+10, y: b.y}));
+  Bosses.move(run, b, b.cast);
+  assert.equal(run.player.hp, 80);
+});
+
+test('the Veil recharges and Wyrm fang grants golden criticals and brief hit-stop', () => {
+  const run = arena();
+  Bosses.award(run, 10);
+  run.hurt(40);
+  assert.equal(run.player.hp, 100);
+  assert.equal(run.ward, 24);
+  run.player.inv = 0;
+  run.hurt(40);
+  assert.equal(run.player.hp, 60);
+  run.decay(24);
+  run.player.inv = 0;
+  run.hurt(40);
+  assert.equal(run.player.hp, 60);
+  Bosses.award(run, 11);
+  run.random = () => 0.14;
+  const e = run.spawn(3, 0, 0);
+  run.hit(e, 40);
+  assert.equal(e.hp, e.max-70);
+  assert.ok(run.texts.at(-1).critical);
+  assert.ok(run.stop > 0 && run.shake > 0);
+  for(let i=0;i<5;i++) run.update(1 / 60, 1, 0);
+  assert.ok(run.player.x > 0);
 });
 
 test('the King attacks, drops one victory chest and returns stronger in endless play', () => {
@@ -556,14 +639,16 @@ test('the King attacks, drops one victory chest and returns stronger in endless 
   run.waves(1 / 60);
   const boss = run.boss;
   assert.ok(boss && boss.kind === 5);
-  boss.next = 0;
+  boss.next = boss.intro = 0;
   run.advanceEnemies(1 / 60);
-  assert.ok(boss.wind > 0);
+  assert.ok(boss.cast > 0);
+  assert.equal(boss.marks[0].length, 196);
   assert.equal(run.shots.length, 0);
-  run.advanceEnemies(boss.wind);
+  run.advanceEnemies(boss.cast);
   assert.ok(boss.charge > 0);
-  assert.equal(run.shots.length, 14);
   run.hit(boss, boss.max);
+  assert.equal(run.state, 'slain');
+  run.update(1.5);
   assert.equal(run.state, 'won');
   assert.equal(run.crowns, 1);
   assert.equal(run.boss, null);
@@ -571,7 +656,9 @@ test('the King attacks, drops one victory chest and returns stronger in endless 
   assert.ok(run.drops.includes(chest));
   run.openBossChest(chest);
   assert.equal(run.state, 'reward');
-  assert.deepEqual(run.reward, { id: 0, kind: 'rank', victory: true });
+  assert.deepEqual(run.reward, { id: 0, kind: 'rank', victory: true, legend: 5 });
+  assert.equal(run.power, 1.25);
+  assert.equal(run.revives, 1);
   assert.equal(run.kingChest, null);
   assert.ok(!run.drops.includes(chest));
   run.acceptReward();
@@ -579,6 +666,10 @@ test('the King attacks, drops one victory chest and returns stronger in endless 
   run.openBossChest(chest);
   assert.equal(run.items[0], 2);
   run.state = 'play';
+  run.player.inv = 0;
+  run.hurt(999);
+  assert.equal(run.revives, 0);
+  assert.equal(run.player.hp, 50);
   run.waves(1 / 60);
   assert.equal(run.boss, null);
   run.time = run.nextBoss;
@@ -586,24 +677,25 @@ test('the King attacks, drops one victory chest and returns stronger in endless 
   assert.ok(run.boss.max > boss.max);
 });
 
-test('a fully equipped knight can survive a complete run at 30 ticks per second', () => {
-  const run = seededRun();
+for(const mode of ['standard', 'quick']) test('a fully equipped knight survives a complete '+mode+' run', () => {
+  const run = seededRun(1, mode);
   run.items.fill(5);
   run.player.max = run.player.hp = 220;
-  let sawBoss = false;
-  for (let i = 0; i < 360 * 30; i++) {
+  const encounters = new Map();
+  for (let i = 0; i < (run.duration + 100) * 30; i++) {
     if (run.state === 'reward') run.acceptReward();
-    if (run.state !== 'play') break;
+    if (run.state === 'event') NightEvents.choose(run, run.event.choices.length-1);
+    if (run.state === 'won' || run.state === 'dead') break;
     if (run.boss) run.update(1 / 30);
     else run.update(1 / 30, Math.sin(run.time), Math.cos(run.time));
-    sawBoss ||= Boolean(run.boss);
+    if (run.boss && !encounters.has(run.boss.kind)) encounters.set(run.boss.kind, Math.round(run.time));
     if (i % 30 === 0) {
       for (const obj of [run.player, ...run.enemies, ...run.shots, ...run.drops]) {
         assert.ok(Number.isFinite(obj.x) && Number.isFinite(obj.y));
       }
     }
   }
-  assert.ok(sawBoss);
+  assert.deepEqual([...encounters], mode==='quick' ? [[10,90],[11,210],[5,300]] : [[10,240],[11,540],[5,900]]);
   assert.ok(run.kills > 500 && run.level > 10);
   assert.equal(run.state, 'won');
   assert.equal(run.crowns, 1);

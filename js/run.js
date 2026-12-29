@@ -5,7 +5,8 @@ const TAU = Math.PI * 2;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
 const distance2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 const angleTo = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
-const duration = 300;
+const bossRules=typeof module==='undefined'?Bosses:require('./bosses.js');
+const eventRules=typeof module==='undefined'?NightEvents:require('./events.js');
 const dashCooldown = 2.5;
 const gear = [
   ['Duskblade', 'Sweeps through nearby foes.', n => `${18 + n*8} damage, ${53 + n*6} reach`],
@@ -50,16 +51,24 @@ const foes = [
   [7, 49, 30, 10, 12, 15], [8, 7500, 44, 20, 24, 16],
   [9, 29, 44, 9, 10, 14], [10, 16, 48, 7, 8, 14],
   [11, 38, 34, 9, 8, 15], [12, 132, 17, 16, 19, 15],
-  [13, 175, 38, 14, 10, 16]
+  [13, 175, 38, 14, 10, 16],
+  [0, 6400, 46, 30, 20, 16], [0, 85, 61, 9, 0, 15]
 ];
 
 class Run {
-  constructor(sound = () => {}, random = Math.random) {
+  constructor(sound = () => {}, random = Math.random, mode='standard') {
     this.random = random;
     this.sound = sound;
     this.time = 0;
     this.kills = 0;
     this.level = 1;
+    this.quick=mode==='quick';
+    this.duration=this.quick?300:900;
+    this.gold=0;
+    this.corpses=[];
+    this.critChance=0.09;
+    this.stop=0;
+    this.lastImpact=-1;
     this.xp = 0;
     this.need = 5;
     this.items = Array(gear.length).fill(0);
@@ -84,15 +93,13 @@ class Run {
     this.trails = [];
     this.serial = 0;
     this.spawnDelay = 0.3;
-    this.nextElite = 35;
+    this.nextElite = this.quick?35:180;
     this.nextRush = 26;
     this.rush = 0;
-    this.lich = null;
-    this.nextLich = 90;
     this.shake = 0;
-    this.boss = null;
-    this.nextBoss = duration;
     this.crowns = 0;
+    bossRules.init(this);
+    eventRules.init(this);
     this.view = {w:600,h:338};
     this.banner = '';
     this.bannerTime = 0;
@@ -103,8 +110,9 @@ class Run {
       this.spawn(i%4===2 ? 1 : 0, Math.cos(a)*r*1.25, Math.sin(a)*r*0.83);
     }
   }
+  get bloodMoon() { return this.event?.type==='blood'; }
   get haste() { return 1-this.items[10]*0.08; }
-  get power() { return 1+this.items[9]*0.14; }
+  get power() { return 1+this.items[9]*0.14+this.eventBuffs.power+(this.legendary[5]?0.25:0); }
   get speed() { return 96+this.items[8]*9.6; }
   get range() { return 44+this.items[11]*32; }
   canEvolve(id) {
@@ -124,8 +132,8 @@ class Run {
         color,life:0.15+this.random()*0.23});
     }
   }
-  float(at, text, color='#fff4d3') {
-    this.texts.push({x:at.x+this.random()*10-5,y:at.y-13,text,color,life:0.54});
+  float(at, text, color='#fff4d3',critical=false) {
+    this.texts.push({x:at.x+this.random()*10-5,y:at.y-13,text,color,critical,life:critical?0.72:0.54});
   }
   heal(hp) {
     const p=this.player, amount=Math.min(p.max-p.hp,hp);
@@ -206,6 +214,10 @@ class Run {
     else if(kind==='rank') this.rankUp(id);
     else this.mastery[id]++;
     this.reward={id,kind,victory};
+    if(chest.legend) {
+      bossRules.award(this,chest.legend);
+      this.reward.legend=chest.legend;
+    }
     this.state='reward';
     this.sound('chest');
     this.effect(5,this.player,1.55);
@@ -226,47 +238,71 @@ class Run {
   }
   hurt(damage, source) {
     const p=this.player;
-    if(p.inv>0) return;
-    const n=Math.round(damage*(1-this.items[7]*0.08));
+    if(p.inv>0||this.state!=='play') return;
+    if(this.legendary[10] && this.ward<=0) {
+      this.ward=24; p.inv=0.76; this.effect(10,p,1); this.float(p,'BLOCK','#7dfdd2');
+      this.sound('pulse'); return;
+    }
+    const n=Math.round(damage*(this.bloodMoon?1.25:1)*(1-this.items[7]*0.08-this.eventBuffs.armor));
     p.hp=Math.max(0,p.hp-n); p.inv=0.76; p.red=0.33;
     this.float(p,'-'+n,'#ff7572'); this.shake=4;
     this.sound('hurt'); this.sparks(p,'#ff2842',11);
-    if(!p.hp) { this.state='dead'; this.sound('death'); }
+    if(!p.hp && this.revives) {
+      this.revives--; p.hp=Math.ceil(p.max/2); p.inv=3;
+      this.effect(5,p,2); this.sound('level'); this.notify('Crown revival');
+    }
+    else if(!p.hp) { this.state='dead'; this.sound('death'); }
     else if(source && this.items[7]) this.hit(source,this.items[7]*20,120);
   }
-  hit(e,damage,force=0) {
-    if(e.hp<=0) return;
-    const n=Math.round(damage*this.power);
+  hit(e,damage,force=0,canCrit=true) {
+    if(e.hp<=0||e.intro>0||e.guard>0||this.state!=='play') return;
+    const crit=canCrit && this.random()<this.critChance+(this.legendary[11]?0.15:0);
+    const n=Math.round(damage*this.power*(crit?1.75:1));
     e.hp-=n;
     e.flash=0.115;
-    if(force && e.kind!==5 && e.kind!==10) {
+    if(e.major && e.hp>0) bossRules.advancePhase(this,e);
+    if(force && !e.major && !e.goblin) {
       const a=angleTo(this.player,e);
       const f=force*(e.elite||e.kind===3||e.kind===9?0.32:1);
       e.kx=Math.cos(a)*f; e.ky=Math.sin(a)*f;
     }
-    this.float(e,n,e.slow>0?'#a0faff':'#fff3d6');
+    this.float(e,crit?n+'!':n,crit?'#ffce36':e.slow>0?'#a0faff':'#fff3d6',crit);
+    if((crit&&n>=70 || n>=180 || e.elite&&e.hp<=0) && this.time-this.lastImpact>0.85) {
+      this.shake=Math.max(this.shake,2.1);
+      this.stop=0.038; this.lastImpact=this.time;
+    }
     if(e.hp>0) { this.sparks(e,'#ffb67c',3,42); return; }
     this.kills++;
-    if(e===this.lich) this.lich=null;
+    eventRules.defeat(this,e);
+    if(!e.major&&!e.goblin) {
+      this.corpses.push({x:e.x,y:e.y,kind:e.kind,row:e.row,age:0,face:e.face});
+      if(this.corpses.length>70) this.corpses.shift();
+    }
     this.effect(e.kind===0||e.kind===3?7:6,e,e.elite?1.3:0.71);
-    if(e.kind===5) {
-      this.boss=null; this.crowns++;
-      this.state='won'; this.sound('victory'); this.shake=0;
-      this.nextBoss=this.time+90;
+    if(e.major) {
+      this.boss=null;
+      this.state='slain'; this.dying={enemy:e,age:0};
+      this.stop=0; this.shake=5;
+      this.sound('boom');
+      if(e.kind===5) { this.crowns++; this.nextBoss=this.time+90; }
       this.sparks(e,'#ffd375',60,170);
     }
     const roll=this.random();
     this.drop(e, e.elite||roll<0.015 ? 16 : roll<0.085 ? 15 : foes[e.kind][5]);
-    if(e.elite||e.kind===5||e.kind===10) {
+    if(e.elite||e.major) {
       const chest=this.drop(e,13,15);
       chest.boss=true;
+      if(e.major) chest.legend=e.kind;
       if(e.kind===5) this.kingChest=chest;
     }
     else if(roll>0.976) this.drop(e,12,-12);
     else if(roll>0.967) this.drop(e,11,12);
+    if(e.goblin||e.elite||e.major||this.random()<0.05)
+      this.drop(e,17,-14).value=e.goblin?35:e.elite||e.major?10:1;
   }
   drop(at,id,offset=0) {
     const drop={id,x:at.x+offset,y:at.y,age:0,pull:false};
+    if(id>=14&&id<=16) drop.multiplier=this.bloodMoon?2:1;
     this.drops.push(drop);
     return drop;
   }
@@ -291,17 +327,22 @@ class Run {
       if(d.id===13) { this.offer(true); return; }
       if(d.id===12) { this.heal(25); this.sound('gem'); }
       if(d.id===11) {
-        for(const gem of this.drops) if(gem.id>=14) gem.pull=true;
+        for(const gem of this.drops) if(gem.id>=14 && gem.id<=16) gem.pull=true;
         this.sound('chest'); this.notify('Soul harvest');
       }
-      if(d.id>=14) {
-        this.xp+=[1,3,7][d.id-14];
+      if(d.id===17) {
+        this.gold+=d.value||1;
+        this.float(p,'+'+(d.value||1)+' G','#ffda75');this.sound('gem');
+      }
+      if(d.id>=14 && d.id<=16) {
+        this.xp+=[1,3,7][d.id-14]*d.multiplier;
         this.sound('gem'); this.sparks(p,'#53e9ff',3,52);
       }
     }
     if(this.xp>=this.need) {
       this.level++; this.xp-=this.need;
       this.need=Math.min(250, 3+this.level*2+5*Math.max(0,this.level-10));
+      if(!this.quick) this.need+=Math.min(390,6*Math.max(0,this.level-12));
       this.offer();
     }
   }
@@ -314,59 +355,51 @@ class Run {
   }
   spawn(kind,x,y,elite=false) {
     const [row,hp,speed,r,damage] = foes[kind], t=this.time;
-    const max=kind===5 ? hp*(1+this.crowns*0.65) :
-      Math.round(hp*(1+t/172)*(elite?6.5:1));
+    const scaled=this.quick?t:t*0.63;
+    const max=Math.round(hp*(1+scaled/172)*(elite?6.5:1));
     const e={id:this.serial++,kind,row,x,y,r:r*(elite?1.27:1),hp:max,max,elite,
-      speed:speed*(1+Math.min(1.48,t/340)+this.random()*0.18)*(elite?1.24:1),
-      damage:damage+(elite?6:0)+Math.floor(t/80),kx:0,ky:0,flash:0,slow:0,
+      speed:speed*(1+Math.min(1.48,scaled/340)+this.random()*0.18)*(elite?1.24:1),
+      damage:damage+(elite?6:0)+Math.floor(scaled/80),kx:0,ky:0,flash:0,slow:0,
       next:1+this.random()*1.8,face:1,phase:this.random()*TAU,scythe:0,
       charge:0, aim:0, wind:0};
-    if(kind===10) e.next=0.8;
     this.enemies.push(e);
     return e;
   }
   waves(dt) {
     const t=this.time;
-    if(!this.boss && t>=this.nextBoss) {
-      this.boss=this.spawn(5,...this.edge(-Math.PI/2));
-      this.notify('The Spire King'); this.sound('boss');
-    }
-    if(t>=this.nextElite) {
+    const pressure=this.quick?t:t*0.54;
+    const horde=!this.quick && t>=600;
+    bossRules.waves(this);
+    if(!this.boss && t>=this.nextElite) {
       this.spawn(3,...this.edge(),true);
-      this.nextElite+=41;
+      this.nextElite=t+(this.quick?41:74);
       this.notify('A warden approaches'); this.sound('boss');
     }
-    if(t>=this.nextLich && t<duration) {
-      this.lich=this.spawn(10,...this.edge(-Math.PI/2),true);
-      this.nextLich=t<210 ? 210 : Infinity;
-      this.notify('The Grave Lich'); this.sound('boss');
-      if(this.nextRush<t+6) this.nextRush=t+6;
-    }
-    if(t>=this.nextRush) {
+    if(!this.boss && t>=this.nextRush) {
       const a=this.random()*TAU;
       const wave=this.rush++%3, kind=[1,6,7][wave];
-      const size=Math.min(36,Math.ceil((9+t/18)*(wave===1?0.55:1)));
+      const size=Math.min(horde?54:36,Math.ceil((9+pressure/18)*(wave===1?0.55:1)*(horde?1.6:1)));
       for(let i=0;i<size;i++) {
         const side=wave===2 && i%2 ? Math.PI : 0;
         this.spawn(kind,...this.edge(a+side+i*0.081));
       }
-      this.nextRush+=32;
+      this.nextRush=t+(horde?19:32);
       this.notify(['Night swarm','Dire wolf pack','Venom brood'][wave]);
     }
     this.spawnDelay-=dt;
     while(this.spawnDelay<=0) {
-      this.spawnDelay+=Math.max(0.063,0.68/(1+t/39));
-      if(this.enemies.length>225) continue;
+      this.spawnDelay+=Math.max(0.061,0.68/(1+pressure/39))*(this.boss?1.9:horde?0.77:1);
+      if(this.enemies.length>225 || this.boss?.intro>0) continue;
       const v=this.random();
       // New threats gradually replace part of the baseline horde.
       let kind=v>=0.61 && v<0.83 ? 1 : 0;
-      if(t>12 && v>=0.44 && v<0.56) kind=7;
-      if(t>16 && v<0.44) kind=2;
-      if(t>25 && v>=0.73 && v<0.83) kind=6;
-      if(t>45 && v<0.24) kind=3;
-      if(t>63 && v<0.095) kind=4;
-      if(t>100 && v>=0.05 && v<0.095) kind=8;
-      if(t>120 && v>=0.095 && v<0.145) kind=9;
+      if(pressure>12 && v>=0.44 && v<0.56) kind=7;
+      if(pressure>16 && v<0.44) kind=2;
+      if(pressure>25 && v>=0.73 && v<0.83) kind=6;
+      if(pressure>45 && v<0.24) kind=3;
+      if(pressure>63 && v<0.095) kind=4;
+      if(pressure>100 && v>=0.05 && v<0.095) kind=8;
+      if(pressure>120 && v>=0.095 && v<0.145) kind=9;
       this.spawn(kind,...this.edge());
     }
   }
@@ -380,15 +413,29 @@ class Run {
     const maxD=Math.hypot(this.view.w/2,this.view.h/2)+128;
     for(const e of this.enemies) {
       if(e.hp<=0) continue;
+      e.scythe-=dt;
+      if(e.major) {
+        bossRules.move(this,e,dt);
+        if(this.state!=='play') return;
+        continue;
+      }
       const a=angleTo(e,p),d=Math.sqrt(distance2(e,p));
-      if(d>maxD && e.kind!==5 && e.kind!==10) {
+      if(e.goblin) {
+        e.flash-=dt;e.slow-=dt;
+        const dir=a+Math.PI+Math.sin(this.time*3)*0.57;
+        const step=this.speed*(d>180?0.05:0.76)*(e.slow>0?0.5:1)*dt;
+        e.x+=Math.cos(dir)*step; e.y+=Math.sin(dir)*step;
+        e.face=Math.cos(dir)>0?1:-1;
+        continue;
+      }
+      if(d>maxD) {
         [e.x,e.y]=this.edge();
         e.charge=0; e.wind=0;
         continue;
       }
       e.face=e.x<p.x?1:-1;
-      e.flash-=dt; e.slow-=dt; e.next-=dt; e.scythe-=dt;
-      let speed=e.speed*(e.slow>0?0.45:1), dir=a;
+      e.flash-=dt; e.slow-=dt; e.next-=dt;
+      let speed=e.speed*(e.slow>0?0.45:1)*(this.bloodMoon?1.2:1), dir=a;
       if(e.kind===1) dir+=0.44*Math.sin(this.time*6+e.phase);
       if(e.kind===2) dir+=0.5*Math.cos(this.time*3+e.phase);
       if(e.kind===4) {
@@ -397,21 +444,6 @@ class Run {
           this.projectile(e,a,89,2,e.damage);
           e.next=3.3;
         }
-      }
-      if(e.kind===5) {
-        if(e.wind>0) {
-          speed=0; e.wind-=dt;
-          if(e.wind<=0) {
-            e.charge=0.55;
-            for(let i=0;i<14;i++) this.projectile(e,e.aim+TAU*i/14,81,2,14);
-          }
-        } else if(e.charge>0) { e.charge-=dt; speed=350; dir=e.aim; }
-        else if(e.next<=0 && d<248) {
-          const lead=p.move?this.speed*0.57:0;
-          e.wind=0.58; e.next=4.25;
-          e.aim=Math.atan2(p.y-e.y+Math.sin(p.dir)*lead,p.x-e.x+Math.cos(p.dir)*lead);
-        }
-        else if(d>95) speed=Math.max(speed,this.speed*1.1)*(d>270?1.8:1.04);
       }
       if(e.kind===6) {
         // A wolf commits to its pounce direction while crouching.
@@ -437,20 +469,6 @@ class Run {
           e.next=4.4;
         }
       }
-      if(e.kind===10) {
-        if(d>70) speed=Math.max(speed,this.speed*1.35);
-        else if(d<53) dir+=1.68;
-        if(e.next<=0 && d<220) {
-          e.next=4.8;
-          for(let i=0;i<8;i++) this.projectile(e,a+TAU*i/8,70,2,10);
-          // Raise guards behind the caster, away from the player's feet.
-          for(let i=-1;i<=1;i++) {
-            const b=a+Math.PI+i*1.17;
-            const guard=this.spawn(0,e.x+Math.cos(b)*38,e.y+Math.sin(b)*38);
-            this.sparks(guard,'#c392ff',7,48);
-          }
-        }
-      }
       e.x+=dt*(speed*Math.cos(dir)+e.kx);
       e.y+=dt*(speed*Math.sin(dir)+e.ky);
       e.kx*=Math.max(0,1-8*dt); e.ky*=Math.max(0,1-8*dt);
@@ -464,8 +482,8 @@ class Run {
           if(dx*dx+dy*dy>=sep*sep) continue;
           const gap=Math.sqrt(dx*dx+dy*dy)||0.1;
           const push=(sep-gap)/gap*0.25;
-          if(e.kind!==5) { e.x+=dx*push; e.y+=dy*push; }
-          if(b.kind!==5) { b.x-=dx*push; b.y-=dy*push; }
+          e.x+=dx*push; e.y+=dy*push;
+          b.x-=dx*push; b.y-=dy*push;
         }
       }
       if(!buckets.has(cell)) buckets.set(cell,[]);
@@ -513,7 +531,7 @@ class Run {
     let target=null, best=330**2;
     for(const e of this.enemies) {
       if(e.hp<=0) continue;
-      if(items[3] && e.scythe<=0 && blades.some(point=>distance2(point,e)<(e.r+11)**2)) {
+      if(items[3] && !(e.intro>0 || e.guard>0) && e.scythe<=0 && blades.some(point=>distance2(point,e)<(e.r+11)**2)) {
         this.hit(e,this.weaponDamage(3,11+items[3]*4),47);
         this.effect(2,e,0.5); e.scythe=0.21;
       }
@@ -652,6 +670,8 @@ class Run {
   decay(dt) {
     this.shake=Math.max(0,this.shake-dt*14);
     this.bannerTime-=dt;
+    this.ward=Math.max(0,this.ward-dt);
+    this.corpses=this.corpses.filter(body=>(body.age+=dt)<3);
     for(const d of this.dust) {
       d.x+=d.dx*dt; d.y+=d.dy*dt;
       d.dy+=106*dt; d.life-=dt;
@@ -662,7 +682,21 @@ class Run {
     this.fx=this.fx.filter(f=>(f.age+=dt)*Run.rates[f.row]<8);
   }
   update(dt,x=0,y=0) {
+    if(this.state==='slain') {
+      this.decay(dt);
+      this.dying.age+=dt;
+      if(this.dying.age>=bossRules.deathDuration) {
+        const won=this.dying.enemy.kind===5;
+        this.dying=null;
+        this.state=won?'won':'play';
+        this.sound(won?'victory':'level');
+        this.player.inv=Math.max(1.25,this.player.inv);
+        this.enemies=this.enemies.filter(e=>e.hp>0);
+      }
+      return;
+    }
     if(this.state!=='play') return;
+    if(this.stop>0) { this.stop-=dt; return; }
     this.time+=dt;
     this.decay(dt);
     const p=this.player;
@@ -678,6 +712,8 @@ class Run {
       p.x+=this.speed*dt*Math.cos(p.dir); p.y+=this.speed*dt*Math.sin(p.dir);
     }
     this.waves(dt);
+    eventRules.tick(this,dt);
+    if(this.state!=='play') return;
     this.advanceBlasts(dt);
     if(this.state!=='play') return;
     this.attack(dt);

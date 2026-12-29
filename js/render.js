@@ -39,6 +39,14 @@ function chargeWarning(boss) {
   gfx.restore();
 }
 function drawFoe(e,t) {
+  if(e.major) { BossArt.draw(gfx,e,t); return; }
+  if(e.goblin) {
+    BossArt.goblin(gfx,e,t);
+    icon(gfx,17,e.x,e.y-22,13);
+    box(gfx,e.x-14,e.y+15,28,3,ink);
+    box(gfx,e.x-13,e.y+16,26*e.hp/e.max,1,gold);
+    return;
+  }
   const scale=e.elite?1.3:e.kind===5?1.25:1;
   const h=heights[e.row]*scale/2;
   shadow(e.x,e.y+h,e.r+3);
@@ -109,6 +117,7 @@ function drawMissile(s) {
 function drawLoot(d,t) {
   const x=d.x,y=d.y+Math.round(Math.sin(t*4+d.x)*1.5);
   const size=d.boss?31:d.id===13?23:d.id===12||d.id===11?15:d.id===16?15:12;
+  if(d.multiplier===2) diamond(gfx,x,y,9,'#ff254085');
   if(d.id===13) {
     for(let i=0;i<3;i++) {
       const height=Math.round((t*19+9*i)%28);
@@ -123,19 +132,80 @@ function drawLoot(d,t) {
     box(gfx,x+1,y-3,5,1,cream);box(gfx,x+3,y-5,1,5,cream);
   }
 }
+function warningMark(mark,progress,color) {
+  gfx.save();
+  gfx.translate(Math.round(mark.x),Math.round(mark.y));
+  const edge=progress>0.8?'#fff1d9':color;
+  if(mark.radius) {
+    const d=mark.radius;
+    gfx.fillStyle=color+'38'; gfx.beginPath();gfx.arc(0,0,d,0,TAU);gfx.fill();
+    for(let i=0;i<100;i++) {
+      const a=i*TAU/100,c=Math.cos(a),s=Math.sin(a);
+      box(gfx,d*c,d*s,2,2,edge);
+      box(gfx,d*c*progress,d*s*progress,2,2,color);
+    }
+    for(let i=-1;i<=1;i+=2) {
+      line(gfx,0,i*(d-4),0,i*(d+5),edge);
+      line(gfx,i*(d-4),0,i*(d+5),0,edge);
+    }
+    diamond(gfx,0,0,3,edge);
+  } else {
+    gfx.rotate(mark.angle);
+    if(mark.speed) {
+      for(let d=28;d<122;d+=11) box(gfx,d,0,6,1,edge);
+      diamond(gfx,28+88*progress,0,2,color);
+    } else {
+      const w=mark.width;
+      box(gfx,0,-w,mark.length,2*w,color+'42');
+      for(const side of [-1,1]) {
+        box(gfx,0,w*side,mark.length,1,edge);
+        box(gfx,0,w*side,mark.length*progress,2,cream);
+        for(let j=12;j<mark.length;j+=27) line(gfx,j-6,side*7,j,0,color);
+      }
+    }
+  }
+  gfx.restore();
+}
+function danger(r) {
+  if(r.boss?.cast>0) {
+    const b=r.boss;
+    for(const mark of b.marks)
+      warningMark(mark,1-b.cast/b.castTime,b.phase===3?'#ff2b52':b.kind===10?'#ff5cf5':'#ff6d39');
+  }
+  for(const m of r.meteors) {
+    const f=m.remaining/m.duration;
+    warningMark({x:m.x,y:m.y,radius:m.r},1-f,'#ff642a');
+    const x=m.x+f*54,y=m.y-f*134;
+    for(let i=8;i>=0;i--) diamond(gfx,x+i*2,y-i*5,9-i,i>2?'#fc4c1c9a':'#ff9b1c');
+    diamond(gfx,x,y,7,'#692538');diamond(gfx,x-2,y+2,4,'#ffeb8c');
+  }
+}
 function drawField(r) {
   const t=r.time,p=r.player,w=field.width,h=field.height;
   const l=Math.round(p.x-w/2+r.shake*Math.sin(t*271));
   const top=Math.round(p.y-h/2+r.shake*Math.cos(t*312));
   World.draw(gfx,l,top,w,h,t);
   gfx.save(); gfx.translate(-l,-top);
+  Atmosphere.floor(gfx,r,l,top,w,h);
   for(const e of r.enemies) if(e.wind>0 && e.hp>0) chargeWarning(e);
   for(const d of r.drops) {
-    if(d.x>l-24 && d.x<l+w+24 && d.y>top-24 && d.y<top+h+24) drawLoot(d,t);
+    if(!r.dying && d.x>l-24 && d.x<l+w+24 && d.y>top-24 && d.y<top+h+24) drawLoot(d,t);
   }
-  for(const e of r.enemies) if(e.hp>0) drawFoe(e,t);
+  for(const e of r.enemies) if(e.hp>0&&!e.major) drawFoe(e,t);
+  if(r.boss) drawFoe(r.boss,t);
   for(const s of r.shots) if(s.hits>0&&s.type!==2) drawMissile(s);
   drawHero(p,t);
+  Atmosphere.equipment(gfx,r);
+  if(r.legendary[10] && r.ward<=0) {
+    for(let i=0;i<36;i++) {
+      const a=TAU*i/36+t;
+      box(gfx,p.x+23*Math.cos(a),p.y+23*Math.sin(a),2,1,'#75ffe8bd');
+    }
+  }
+  if(r.legendary[11]) {
+    for(let i of [-1,1]) diamond(gfx,p.x+i*14,p.y-10+Math.sin(t*5)*4,2,'#ff8830');
+  }
+  if(r.legendary[5]) ChestArt.legend(gfx,5,p.x,p.y-22);
   for(const b of r.pending) {
     if(b.weapon===null) continue;
     const y=b.y-Math.round(84*(b.wait/b.delay)**2);
@@ -170,6 +240,7 @@ function drawField(r) {
     gfx.drawImage(assets.effects,96*frame,96*f.row,96,96,-48,f.row===4?-76:-48,96,96);
     gfx.restore();
   }
+  danger(r);
   for(const s of r.shots) if(s.hits>0&&s.type===2) drawMissile(s);
   for(const d of r.dust) {
     gfx.globalAlpha=Math.min(1,d.life*6);
@@ -177,8 +248,11 @@ function drawField(r) {
   }
   for(const d of r.texts) {
     gfx.globalAlpha=Math.min(1,d.life*4);
-    label(gfx,d.text,d.x,d.y,d.color);
+    label(gfx,d.text,d.x,d.y,d.color,d.critical&&d.life>0.46?2:1);
   }
+  gfx.globalAlpha=1;
+  if(r.dying) BossArt.death(gfx,r.dying.enemy,t+r.dying.age,r.dying.age/Bosses.deathDuration);
+  Atmosphere.air(gfx,r,l,top,w,h);
   gfx.restore();
   if(!vignette||vignette.w!==w||vignette.h!==h) {
     const c=document.createElement('canvas'); c.width=w;c.height=h;
@@ -230,15 +304,43 @@ function drawHud() {
   }
   if(full) tool('sound',W-54,24,toggleMute);
   tool('pause',W-23,24,back,28);
-  const leader=r.boss||r.lich;
+  const mapW=compact?66:87,mapH=compact?46:61;
+  Atmosphere.map(ctx,r,W-mapW-11,44,mapW,mapH);
+  cut(ctx,11,53,61,19,4,'#0a0818dc');
+  icon(ctx,17,22,62,14); label(ctx,r.gold,34,59,gold,1,'left');
+  const leader=r.boss;
   if(leader) {
-    const y=compact?66:54;
-    label(ctx,r.boss?'SPIRE KING':'GRAVE LICH',cx,y-9,cream,1,'center',2);
-    meter(cx-84,y,168,10,leader.hp/leader.max,r.boss?['#ff8d54','#e43345','#a5133b']:['#ffabff','#c448ee','#612693']);
+    const y=compact?67:60;
+    const spec=Bosses.list[leader.kind];
+    const rage=leader.phase===3;
+    const text=spec.name.toUpperCase()+'   /   '+(rage?'ENRAGED':'PHASE '+leader.phase);
+    cut(ctx,cx-90,y-16,180,29,5,'#080815de');
+    label(ctx,text,cx,y-11,rage?'#ff9d7b':cream);
+    meter(cx-84,y,168,10,leader.hp/leader.max,[cream,rage?'#ff1835':spec.color,'#781134']);
+    for(const pos of [0.30,0.65])box(ctx,cx-82+164*pos,y+1,1,8,ink);
+    if(leader.cast>0||leader.intro>0) {
+      const message=leader.intro>0?'THE '+spec.name.toUpperCase():leader.spell.toUpperCase();
+      const w=measure(message,1,2)+26;
+      cut(ctx,cx-w/2,y+16,w,17,4,'#200919e6');
+      label(ctx,message,cx,y+21,leader.intro>0?spec.color:'#ffaf79',1,'center',2);
+    }
+  } else if(r.dying) {
+    const spec=Bosses.list[r.dying.enemy.kind];
+    cut(ctx,cx-89,49,178,26,5,'#080815de');
+    label(ctx,spec.name.toUpperCase()+' DEFEATED',cx,56,cream,1,'center',2);
+    box(ctx,cx-78,68,Math.round(156*r.dying.age/Bosses.deathDuration),2,spec.color);
+  } else if(r.event) {
+    const ev=r.event;
+    const text=ev.title.toUpperCase()+'   '+Math.ceil(ev.remaining)+'s';
+    const subtitle=ev.type==='siege'?'Invaders slain   '+ev.kills+' / '+ev.goal:ev.description;
+    const mw=Math.min(W-167,Math.max(measure(text)+20,measure(subtitle)+16));
+    cut(ctx,cx-mw/2,49,mw,32,5,'#110b1ee6');
+    label(ctx,text,cx,55,ev.type==='blood'?'#ff8387':gold);
+    label(ctx,subtitle,cx,68,pale);
   }
-  if(r.bannerTime>0 && !leader) {
+  if(r.bannerTime>0 && !leader && !r.event && !r.dying) {
     ctx.globalAlpha=clamp(r.bannerTime*2,0,1);
-    const w=measure(r.banner,1,2)+52;
+    const w=measure(r.banner,1,2)+22;
     cut(ctx,cx-w/2,53,w,25,6,'#0c0718df');
     label(ctx,r.banner,cx,62,gold,1,'center',2);
     ctx.globalAlpha=1;

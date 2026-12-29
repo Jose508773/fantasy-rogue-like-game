@@ -4,6 +4,7 @@ window.World = (() => {
   'use strict';
   const W = 640, H = 448, TAU = Math.PI * 2;
   const sprites = {}, cache = new Map();
+  const visibleDistricts=[];
   const ink = '#101123', shade = '#1d1c33', rock = '#37384e', face = '#4c5068';
   const edge = '#70768b', moon = '#9098aa', gold = '#bd8456';
   const shadow = '#0a0b1a88';
@@ -640,17 +641,19 @@ window.World = (() => {
     }
     scene.sort((a,b) => a.y-b.y);
     for (const item of scene) stamp(item.name,item.x,item.y);
-    const tile = {image,fires, landmark:{x:cx*W+dx,y:cy*H+dy}};
+    const tile = {image,fires,cx,cy,kind, landmark:{x:cx*W+dx,y:cy*H+dy}};
     cache.set(id,tile);
     if (cache.size>20) cache.delete(cache.keys().next().value);
     return tile;
   }
 
   function draw(ctx,left,top,width,height,time) {
+    visibleDistricts.length=0;
     const x0 = Math.floor((left+W/2)/W), y0 = Math.floor((top+H/2)/H);
     for (let i=x0; i*W-W/2<left+width; i++) {
       for (let j=y0; j*H-H/2<top+height; j++) {
         const tile = district(i,j);
+        visibleDistricts.push(tile);
         const x = i*W-left, y = j*H-top;
         ctx.drawImage(tile.image,x-W/2,y-H/2);
         pen = ctx;
@@ -678,5 +681,5 @@ window.World = (() => {
       return {x,y:y+offset};
     });
   }
-  return {init,draw,caches};
+  return {init,draw,caches,visibleDistricts};
 })();
