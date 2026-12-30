@@ -145,7 +145,7 @@ class Run {
     this.orbit = 0;
     // Rotate a loose ring. Split the two wolves and the tougher shades
     // across opposite flanks, leaving room to move before the first pounce.
-    const opening=[null,0,1,0,6,0,1,2,0,3,0,1,0,6,0,1,2,0];
+    const opening=[null,0,1,0,6,0,1,2,0,3,0,1,4,6,0,1,2,0];
     const offset=this.random()*TAU;
     for(const [i,kind] of opening.entries()) {
       const a=offset+TAU*i/opening.length+this.random()*0.12;
@@ -525,10 +525,10 @@ class Run {
       let kind=v>=0.61 && v<0.83 ? 1 : 0;
       if(pressure>12 && v>=0.44 && v<0.56) kind=7;
       if(pressure>16 && v<0.44) kind=2;
-      if(pressure>25 && v>=0.73 && v<0.83) kind=6;
-      if(pressure>45 && v<0.24) kind=3;
-      if(pressure>63 && v<0.095) kind=4;
-      if(pressure>100 && v>=0.05 && v<0.095) kind=8;
+      if(v>=0.73 && v<0.83) kind=6;
+      if(v<(pressure>45?0.24:0.11)) kind=3;
+      if(v<(pressure>63?0.095:0.025)) kind=4;
+      if(t>=30 && v>=0.05 && v<(pressure>100?0.095:0.066)) kind=8;
       if(pressure>120 && v>=0.095 && v<0.145) kind=9;
       this.spawn(kind,...this.edge());
     }

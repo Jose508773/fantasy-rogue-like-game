@@ -20,6 +20,7 @@ test('the opening flanks the knight with wolves and shades but leaves time to mo
     assert.equal(r.enemies.length,18);
     assert.ok(r.enemies.every(e=>Math.hypot(e.x,e.y)>75));
     assert.equal(r.enemies.filter(e=>e.kind===3).length,1);
+    assert.equal(r.enemies.filter(e=>e.kind===4).length,1);
     for(const kind of [2,6]) {
       const pair=r.enemies.filter(e=>e.kind===kind);
       assert.equal(pair.length,2);
@@ -30,15 +31,20 @@ test('the opening flanks the knight with wolves and shades but leaves time to mo
     assert.equal(specialists.length,1);
     assert.equal(specialists[0].next,4);
     assert.ok(!specialists[0].elite);
-    assert.equal(r.nextBand,r.quick?20:40);
-    r.time=r.nextBand;
-    threats.waves(r);
-    assert.equal(r.enemies.length,18);
-    specialists[0].hp=0;
+    assert.equal(r.nextBand,r.quick?10:12);
     r.time=r.nextBand;
     threats.waves(r);
     assert.equal(r.enemies.length,19);
-    assert.equal(r.enemies.at(-1).kind,threats.rot);
+    assert.equal(r.enemies.at(-1).kind,threats.warden);
+    assert.ok(r.nextBand-r.time<=(r.quick?10:12));
+    // Two concurrent specialists are enough in the opening seconds.
+    r.time=r.nextBand;
+    threats.waves(r);
+    assert.equal(r.enemies.length,19);
+    specialists[0].hp=0;
+    r.time=r.nextBand;
+    threats.waves(r);
+    assert.equal(r.enemies.length,20);
   }
 });
 
@@ -81,9 +87,23 @@ test('tougher enemies gain weight and arrive more often as either route progress
       }
       return {hardCount,gap:r.nextBand-r.time};
     });
-    assert.deepEqual(stages.map(s=>s.hardCount),[10,45,80,80]);
+    assert.deepEqual(stages.map(s=>s.hardCount),[40,60,80,80]);
     assert.ok(stages[0].gap>stages[1].gap && stages[1].gap>stages[2].gap);
     assert.equal(stages[2].gap,stages[3].gap);
+  }
+});
+
+test('regular early waves can bring wolves, brutes and mages, then watchers at 30 seconds',()=>{
+  for(const mode of ['standard','quick']) {
+    const r=arena(mode);
+    r.nextBand=Infinity;
+    for(const [time,roll,kind] of [[0,0.75,6],[1,0.09,3],[2,0.02,4],[29,0.06,3],[30,0.06,8]]) {
+      r.time=time;
+      r.random=()=>roll;
+      r.spawnDelay=0;
+      r.waves(0);
+      assert.equal(r.enemies.at(-1).kind,kind);
+    }
   }
 });
 

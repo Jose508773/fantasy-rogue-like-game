@@ -74,7 +74,7 @@ In the title screen **Armory**, select a starting weapon and choose **Equip star
 
 | Time | What changes |
 | --- | --- |
-| 00:00–02:00 | Dodge the wolves on opposite flanks and slip past the brute. The first bat swarm arrives at 00:18. Follow the roads to find chests and gather crystals. |
+| 00:00–02:00 | Dodge the flanking wolves and the grave mage's bolts. The first bat swarm arrives at 00:18. Watchers can fire three-way volleys from 00:30 onward. |
 | 01:00 | The first random event begins. Watch for a Blood Moon, Treasure Goblin, Undead Siege or Meteor Storm. |
 | 03:00 | An elite Chain Warden leads a hunting party with a sniper, shield bearers and wolves. |
 | 04:00 | The Grave Lich rises. |
@@ -93,7 +93,7 @@ At **05:00** skeletons, bats, shades, brutes, grave mages, wolves, spiders, watc
 
 Open **How to Play → Enemies** to see the six new foes in game.
 
-Both modes start with 18 foes, including two wolves, two shades, a brute and one specialist. The next specialist group can arrive after 40 seconds in Standard or 20 seconds in Quick Play. The gap shrinks to 2.5 seconds by the final quarter, with up to ten specialists in regular groups on the field. After the first third of a run, every third eligible group can bring a flanking Grave Sniper. Boss fights and the Pale Hunt suspend these groups.
+Both modes start with 18 foes, including two wolves, two shades, a brute, a grave mage and one specialist. Wolves, brutes and mages keep spawning from the start. Specialist reinforcements arrive after 12 seconds in Standard or 10 seconds in Quick Play. At least one of the first two specialists is a Shield Knight, Chain Warden, Necromancer or Soul Weaver. The initial field limit is two specialists. The gap shrinks to 2.5 seconds by the final quarter, with up to ten specialists in regular groups on the field. After the first third of a run, every third eligible group can bring a flanking Grave Sniper. Boss fights and the Pale Hunt suspend these groups.
 
 | Enemy | How to fight it |
 | --- | --- |
