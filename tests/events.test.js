@@ -20,7 +20,11 @@ test('both routes offer all six events in shuffled order, then continue in endle
   for(const mode of ['standard','quick']) {
     const r=arena(mode);
     assert.notDeepEqual(r.eventQueue,arena(mode,103).eventQueue);
-    assert.ok(Math.abs(r.nextEvent-(r.quick?35:300))<=(r.quick?3:12));
+    if(r.quick) assert.ok(Math.abs(r.nextEvent-35)<=3);
+    else {
+      assert.equal(r.nextEvent,120);
+      assert.ok(!['merchant','shrine'].includes(r.eventQueue[0]));
+    }
     const seen=[];
     for(let i=0;i<6;i++) {
       const start=r.nextEvent;

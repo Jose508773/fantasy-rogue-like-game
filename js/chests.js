@@ -13,6 +13,53 @@ window.ChestArt = (() => {
   };
   // Original 20-pixel relics, anchored at their center.
   const patterns = {
+    22:[
+      '       Y',
+      '   O  YhY  O',
+      '  YY YhHhY YY',
+      '  OoYhg#ghYoO',
+      '  oYhg#v#ghYo',
+      '  Yhg#vPv#ghY',
+      ' YhH#vP*Pv#HhY',
+      '  Yhg#vPv#ghY',
+      '   Yhg#v#ghY',
+      '    Yhg#ghY',
+      '     YhHhY',
+      '      YhY',
+      '       Y',
+      '       h'
+    ],
+    rare:[
+      '    t   t',
+      '   St   tS',
+      '   sTt tTs',
+      '  SStTTTtSS',
+      ' stTppPppTts',
+      ' TtPVV*VVPtT',
+      ' StpVP*PVptS',
+      ' sStPV*VPtSs',
+      '  sStP*PtSs',
+      '   sStTtSs',
+      '    sStSs',
+      '     st s',
+      '      T'
+    ],
+    [NightEvents.huntRelic]:[
+      '          YOOoOOY',
+      'H         OhhGGoO',
+      'hHhh      GgGgGgG',
+      ' GhHHh    hGgvVvG',
+      '  GGhHh  HGgvvpvG',
+      'HhhGGhHhhGgvvPvvG',
+      ' ghHHhhH*gvvPpvvG',
+      '  gGGhHGgGgPpvvGg',
+      '  HhhhhGGgggggGGg',
+      '   gGGghHOYoOGggG',
+      '     ggGhYOoOhhGgh',
+      '       GhggGGGhHHhHG',
+      '       gGhGGggGGGGgG',
+      '       YOOOoooooOOOY'
+    ],
     10:[
       '       hHHh',
       '     hH*hhHGh',

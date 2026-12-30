@@ -109,17 +109,17 @@ test('maxed inventory automatically heals on level-ups and treasure without a dr
   assert.deepEqual(run.options, [6]);
   run.choose(0);
   assert.equal(run.player.max, 220);
-  assert.equal(run.player.hp, 208);
+  assert.equal(run.player.hp, 200);
   run.drop(run.player, 16);
   run.collect(0.2);
   assert.equal(run.level, 2);
   assert.equal(run.state, 'play');
-  assert.equal(run.player.hp, run.player.max);
+  assert.equal(run.player.hp, 218);
   run.player.hp = 40;
   run.drop(run.player, 13);
   run.collect(0.2);
   assert.equal(run.state, 'play');
-  assert.equal(run.player.hp, 80);
+  assert.equal(run.player.hp, 58);
   assert.equal(run.items.length, 16);
   assert.equal(weapons.length, 10);
 });
@@ -183,7 +183,7 @@ test('a chest randomly ranks just one owned non-maxed item, applying its effects
     openChest(run);
     assert.equal(run.reward.kind, 'rank');
     assert.deepEqual(run.items, expected);
-    assert.equal(run.player.hp, id === 6 ? 80 : 48);
+    assert.equal(run.player.hp, id === 6 ? 72 : 48);
     assert.equal(run.player.max, id === 6 ? 148 : 124);
     assert.equal(run.cool[12], id === 12 ? 0 : 2);
   }
@@ -253,7 +253,7 @@ test('Lodestar expands range and Soul harvest pulls only distant crystals', () =
   run.player.x = far.x;
   run.player.hp = 33;
   run.collect(0.2);
-  assert.equal(run.player.hp, 58);
+  assert.equal(run.player.hp, 51);
 });
 
 test('armor reflects contact damage once during immunity and lethal damage ends play', () => {
@@ -397,10 +397,10 @@ test('two orbiting scythes hit opposite sides without damaging the same foe ever
   assert.deepEqual(targets.map(e => e.hp), hp);
 });
 
-test('Blood cleaver cuts behind the player and drains only one life per second', () => {
+test('Blood cleaver cuts behind the player and drains one life per two seconds', () => {
   const run = equipped(0, true);
   run.player.hp = 50;
-  for (const [time, hp] of [[0, 51], [0.5, 51], [1, 52]]) {
+  for (const [time, hp] of [[0, 51], [0.5, 51], [1, 51], [2, 52]]) {
     run.time = time;
     for (const x of [45, -92]) run.spawn(0, x, 0);
     run.attack(0.5);

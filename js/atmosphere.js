@@ -140,19 +140,20 @@ window.Atmosphere = (() => {
   function air(c,r,left,top,w,h) {
     c.save();
     const t = r.time, blood = r.event?.type==='blood';
-    const rain = blood ? 0 : Math.max(0,Math.min(1,Math.sin((t-13)*cycle/64)*1.5));
+    const fire=r.terrain==='fire',blight=r.terrain==='blight';
+    const rain = blood || fire ? 0 : Math.max(0,Math.min(1,Math.sin((t-13)*cycle/64)*1.5));
     for (let layer=0;layer<2;layer++) {
       const width = 480-layer*160, height = 160-layer*38;
       const x0 = left-mod(left+round(t*(layer?15:-7)),width);
       const y0 = top-mod(top+round(t*3)+layer*84,height);
       c.globalAlpha = (layer?0.07:0.105)+(blood?0.06:rain*0.022);
       for (let x=x0;x<left+w;x+=width) for (let y=y0;y<top+h;y+=height)
-        c.drawImage(mist[blood?1:0],x,y,width,height);
+        c.drawImage(mist[blood||fire?1:0],x,y,width,height);
     }
     // The same repeating world cell covers arbitrarily tall and wide views.
-    const count = blood?90:Math.ceil(39+rain*95);
+    const count = fire?126:blood?90:Math.ceil(39+rain*95);
     for (let i=0;i<count;i++) {
-      const m = motes[i], drop = i>=39 && !blood;
+      const m = motes[i], drop = i>=39 && !blood && !fire;
       const u = t*(m.speed+0.5);
       const x0 = m.x+(drop ? -59*u : Math.sin(u+m.phase)*8+t*8);
       const y0 = m.y+(drop ? u*231 : -u*16);
@@ -164,7 +165,7 @@ window.Atmosphere = (() => {
           box(c,x,y,1,3,'#95c3f1');
           box(c,x-1,y+3,1,3,'#bad9ff');
         } else {
-          box(c,x,y,1,shimmer>0.85?2:1,blood||i%4?'#ff7532':'#ffe792');
+          box(c,x,y,1,shimmer>0.85?2:1,blight&&!blood?'#e088ff':blood||i%4?'#ff7532':'#ffe792');
           if (shimmer>0.91) box(c,x,y+1,1,1,'#ffe684');
         }
       }
@@ -346,11 +347,27 @@ window.Atmosphere = (() => {
       const k = Math.max(1,Math.abs(u)/(w/2-7),Math.abs(v)/(h/2-7));
       return [cx+round(u/k),cy+round(v/k)];
     }
+    if(r.ring) {
+      c.beginPath();
+      c.arc(cx+(r.ring.x-p.x)/16,cy+(r.ring.y-p.y)/16,r.ring.radius/16,0,cycle);
+      c.strokeStyle='#debaff'; c.lineWidth=1; c.stroke();
+    }
     for (const e of r.enemies) {
       if (e.hp<=0 || e.major || e.goblin) continue;
       const u = cx+round((e.x-p.x)/16), v = cy+round((e.y-p.y)/16);
-      if (e.elite) diamond(c,u,v,1,'#ff804e');
+      if(e.hunter) {
+        const [tx,ty]=point(e);
+        diamond(c,tx,ty,3,ink);
+        diamond(c,tx,ty,2,'#81ffff');
+      } else if (e.elite) diamond(c,u,v,1,'#ff804e');
       else box(c,u,v,1,1,'#ee5765');
+    }
+    for(const s of r.sites) if(s.found&&!s.used) {
+      const [u,v]=point(s);
+      const radius=s===r.targetSite?5:3;
+      diamond(c,u,v,radius+1,ink);
+      diamond(c,u,v,radius,Expedition.sites[s.type].color);
+      diamond(c,u,v,radius-2,s===r.targetSite?cream:ink);
     }
     for (const d of r.drops) if (d.id===13) {
       const [u,v] = point(d);

@@ -3,6 +3,9 @@
 // Events use live run time. A pause, level-up or chest reveal freezes every
 // warning, including the one-second window before a meteor lands.
 const NightEvents = (() => {
+  const enemies=typeof module==='undefined'?Threats:require('./threats.js');
+  const huntRelic=19;
+  const huntReward={item:'Nightstep',detail:'Dash cooldown reduced by 40%.',color:'#92eaff'};
   const types = {
     blood:    ['Blood Moon',      'Stronger foes drop double XP.',       24, 15],
     goblin:   ['Treasure Goblin', 'Catch it for gold and a boss chest.', 22, 17],
@@ -27,14 +30,16 @@ const NightEvents = (() => {
     r.eventBuffs={power:0,armor:0};
     r.meteors=[];
     r.eventQueue=shuffle(r);
+    r.huntOffered=false;
     // Give quick runs a chance to collect gold from a warden first.
     if(r.quick && r.eventQueue[0]==='merchant') r.eventQueue.push(r.eventQueue.shift());
-    // Two quick encounters between each pair of bosses, or three per
-    // chapter after the first major boss on the longer journey.
-    const slots=r.quick ? [35,63,126,168,238,268] : [300,381,468,610,707,812];
-    r.eventSlots=slots.map(t=>t+Math.round((r.random()-.5)*(r.quick?5:24)));
+    // Lead Standard with a live encounter and leave the last two minutes
+    // free for the optional hunt and the shrinking arena.
+    if(!r.quick) while(['merchant','shrine'].includes(r.eventQueue[0]))
+      r.eventQueue.push(r.eventQueue.shift());
+    const slots=r.quick ? [35,63,126,168,238,268] : [120,326,403,484,646,725];
+    r.eventSlots=slots.map(t=>t===120?t:t+Math.round((r.random()-.5)*(r.quick?5:24)));
     r.nextEvent=r.eventSlots.shift();
-    if(!r.quick) r.nextEvent=Math.max(300,r.nextEvent);
   }
 
   function scheduleNext(r,type) {
@@ -53,6 +58,30 @@ const NightEvents = (() => {
     // A long fight can delay the next encounter. Never stack two on exit.
     r.nextEvent=Math.max(r.nextEvent,r.time+(r.quick?5:12));
     if(message) r.notify(message);
+  }
+
+  function offerHunt(r) {
+    r.huntOffered=true;
+    r.event={type:'hunt',title:'The Pale Hunt',description:'Slay all three in 45s. Healing is sealed.',
+      duration:45,remaining:45,kills:0,goal:3,choices:[
+        {title:'Accept the hunt'},{title:'Walk away'}
+      ]};
+    r.state='event';
+    r.sound('boss');
+  }
+
+  function beginHunt(r) {
+    const ev=r.event;
+    ev.choices=[];
+    const a=r.random()*tau;
+    const hunters=[[enemies.sniper,4400],[enemies.warden,6200],[enemies.weaver,5000]];
+    hunters.forEach(([kind,hp],i)=>{
+      const e=r.spawn(kind,...r.edge(a+i*tau/3),true);
+      e.hp=e.max=hp;
+      e.hunter=true;
+      e.damage+=6;
+    });
+    r.sound('boss');
   }
 
   function choices(r,merchant) {
@@ -77,7 +106,7 @@ const NightEvents = (() => {
   }
 
   function start(r,type) {
-    if(r.event || r.boss || r.state!=='play' || !Object.hasOwn(types,type)) return false;
+    if(r.event || r.boss || r.trial || r.state!=='play' || !Object.hasOwn(types,type)) return false;
     const [title,description,normal,quick]=types[type];
     const duration=r.quick?quick:normal;
     const ev=r.event={type,title,description,duration,remaining:duration,choices:[],next:0};
@@ -111,6 +140,13 @@ const NightEvents = (() => {
     if(r.state!=='event' || !Number.isInteger(index)) return false;
     const ev=r.event, item=ev?.choices[index];
     if(!item || item.disabled) return false;
+    if(ev.type==='hunt') {
+      if(index===0) beginHunt(r);
+      else finish(r,'Hunt declined');
+      r.state='play';
+      r.player.inv=Math.max(r.player.inv,0.6);
+      return true;
+    }
     if(item.cost) {
       if(ev.type==='merchant') {
         if(r.gold<item.cost) return false;
@@ -137,7 +173,16 @@ const NightEvents = (() => {
   function defeat(r,e) {
     const ev=r.event;
     if(!ev) return;
-    if(ev.type==='goblin' && ev.goblin===e) {
+    if(ev.type==='hunt' && e.hunter) {
+      ev.kills++;
+      if(ev.kills===ev.goal) {
+        const chest=r.drop(r.player,13);
+        chest.boss=true;
+        chest.pull=true;
+        chest.legend=huntRelic;
+        finish(r,'The Pale Hunt won');
+      }
+    } else if(ev.type==='goblin' && ev.goblin===e) {
       r.drop(e,13,12).boss=true;
       r.sparks(e,'#ffd375',24,115);
       finish(r,'Goblin treasure');
@@ -186,14 +231,19 @@ const NightEvents = (() => {
         if(r.state!=='play') return;
       }
     }
-    if((r.player.x-m.x)**2+(r.player.y-m.y)**2<=m.r**2) r.hurt(14);
+    if((r.player.x-m.x)**2+(r.player.y-m.y)**2<=m.r**2) r.hurt(14,null,'Meteor Storm');
   }
 
   function tick(r,dt) {
-    if(r.state!=='play') return;
+    if(r.state!=='play'||r.trial) return;
     const ev=r.event;
     if(!ev) {
+      if(!r.quick && !r.huntOffered && !r.boss && r.time>=780 && r.time<795) {
+        offerHunt(r);
+        return;
+      }
       if(r.time<r.nextEvent || r.boss) return;
+      if(!r.quick && r.nextBoss===r.duration && r.time>=750) return;
       const type=r.eventQueue[0];
       const length=types[type][r.quick?3:2];
       const nextBoss=Math.min(r.schedule?.[0]?.[0]??Infinity,r.nextBoss);
@@ -218,7 +268,15 @@ const NightEvents = (() => {
       if(ev.next<=0 && ev.remaining>1.1) warn(r,ev);
     }
     if(ev.remaining<=0) {
-      if(ev.type==='goblin') {
+      if(ev.type==='hunt') {
+        for(const e of r.enemies) if(e.hunter) {
+          e.hp=0;
+          enemies.reset(r,e);
+          r.sparks(e,'#92eaff',14);
+        }
+        r.enemies=r.enemies.filter(e=>!e.hunter);
+        finish(r,'Hunt failed');
+      } else if(ev.type==='goblin') {
         const index=r.enemies.indexOf(ev.goblin);
         if(index>=0) r.enemies.splice(index,1);
         r.sparks(ev.goblin,'#ffd375',12);
@@ -229,7 +287,7 @@ const NightEvents = (() => {
     if(ev.type==='siege' && ev.next<=0) siege(r,ev);
   }
 
-  return {init,tick,start,choose,defeat};
+  return {init,tick,start,choose,defeat,huntRelic,huntReward};
 })();
 
 if(typeof module!=='undefined') module.exports=NightEvents;

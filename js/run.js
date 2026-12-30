@@ -7,7 +7,11 @@ const distance2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 const angleTo = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
 const bossRules=typeof module==='undefined'?Bosses:require('./bosses.js');
 const eventRules=typeof module==='undefined'?NightEvents:require('./events.js');
+const threatRules=typeof module==='undefined'?Threats:require('./threats.js');
+const journeyRules=typeof module==='undefined'?Journey:require('./journey.js');
+const expedition=typeof module==='undefined'?Expedition:require('./expedition.js');
 const dashCooldown = 2.5;
+const potionHeal = 18;
 const gear = [
   ['Duskblade', 'Sweeps through nearby foes.', n => `${18 + n*8} damage, ${53 + n*6} reach`],
   ['Frost lance', 'Pierces and slows a line of foes.', n => `${17 + n*9} damage, ${n + 2} hits`],
@@ -15,7 +19,7 @@ const gear = [
   ['Soul reaper', 'Scythes circle your knight.', n => `${n} blade${n===1?'':'s'}, ${11 + n*4} damage`],
   ['Storm call', 'Strikes scattered foes with lightning.', n => `${n+1} targets, ${26 + n*10} damage`],
   ['Blight mist', 'Poisons all foes in a pulse.', n => `${8 + n*5} damage, ${57 + n*9} radius`],
-  ['Bloodstone', 'Raises health and heals you.', n => `+${n*24} max HP, heal 32`],
+  ['Bloodstone', 'Raises health and heals you.', n => `+${n*24} max HP, heal 24`],
   ['Thorn plate', 'Blocks damage and reflects hits.', n => `Block ${n*8}%, reflect ${n*20}`],
   ['Wind boots', 'Increases movement speed.', n => `+${n*10}% move speed`],
   ['Iron fist', 'Strengthens every weapon.', n => `+${n*14}% damage`],
@@ -52,8 +56,12 @@ const foes = [
   [9, 29, 44, 9, 10, 14], [10, 16, 48, 7, 8, 14],
   [11, 38, 34, 9, 8, 15], [12, 132, 17, 16, 19, 15],
   [13, 175, 38, 14, 10, 16],
-  [0, 6400, 46, 30, 20, 16], [0, 85, 61, 9, 0, 15]
+  [0, 6400, 46, 30, 20, 16], [0, 85, 61, 9, 0, 15],
+  ...threatRules.foes,...expedition.foes
 ];
+const foeNames=['Skeleton','Bat','Shade','Brute','Grave mage','Spire King','Dire wolf',
+  'Spider','Watcher','Golem','Grave Lich','Ash Wyrm','Treasure goblin',...threatRules.names,
+  ...expedition.minibosses.map(m=>m.name),'Hollow Seraph'];
 
 class Run {
   constructor(sound = () => {}, random = Math.random, mode='standard') {
@@ -61,6 +69,9 @@ class Run {
     this.sound = sound;
     this.time = 0;
     this.kills = 0;
+    this.weaponIds=weapons;
+    this.report={damage:Array(gear.length).fill(0),taken:0,healed:0,critical:0,
+      bosses:{},minis:{},death:'',bonus:0,banked:0,unlocks:[]};
     this.level = 1;
     this.quick=mode==='quick';
     this.duration=this.quick?300:900;
@@ -79,7 +90,8 @@ class Run {
     this.pending = [];
     this.reward = null;
     this.kingChest = null;
-    this.lastDrain = -1;
+    this.lastDrain = -2;
+    this.nextPotion = 0;
     this.rerolls = 3;
     this.state = 'play';
     this.player = {x:0, y:0, hp:100, max:100, face:1, move:false, dir:0,
@@ -94,27 +106,48 @@ class Run {
     this.serial = 0;
     this.spawnDelay = 0.3;
     this.nextElite = this.quick?35:180;
+    this.pull = null;
     this.nextRush = 26;
     this.rush = 0;
     this.shake = 0;
     this.crowns = 0;
     bossRules.init(this);
     eventRules.init(this);
+    journeyRules.init(this);
+    expedition.init(this);
     this.view = {w:600,h:338};
     this.banner = '';
     this.bannerTime = 0;
     this.orbit = 0;
+    const newcomer=1+Math.floor(this.random()*12);
     for(let i = 0; i < 13; i++) {
       const a = TAU*i/13 + this.random()*0.18;
-      const r = i===0 ? 82 : 115+this.random()*87;
-      this.spawn(i%4===2 ? 1 : 0, Math.cos(a)*r*1.25, Math.sin(a)*r*0.83);
+      const r = i===0 ? 82 : i===newcomer?120:115+this.random()*87;
+      const x=Math.cos(a)*r*1.25,y=Math.sin(a)*r*0.83;
+      if(i===newcomer) threatRules.opening(this,x,y);
+      else this.spawn(i%4===2 ? 1 : 0,x,y);
     }
   }
   get bloodMoon() { return this.event?.type==='blood'; }
   get haste() { return 1-this.items[10]*0.08; }
+  get dashTime() { return dashCooldown*this.haste*(this.legendary[eventRules.huntRelic]?0.6:1); }
   get power() { return 1+this.items[9]*0.14+this.eventBuffs.power+(this.legendary[5]?0.25:0); }
   get speed() { return 96+this.items[8]*9.6; }
   get range() { return 44+this.items[11]*32; }
+  get souls() { return Math.floor(this.kills/25)+this.report.bonus; }
+  // Only bank the difference after a chest reveal or another Endless victory.
+  settle(profile) {
+    const log=this.report;
+    profile.souls+=this.souls-log.banked;
+    log.banked=this.souls;
+    for(const [id,goal] of [[1,profile.souls>=50],[2,this.gravesilver],[3,log.bosses['Hollow Seraph']]]) {
+      if(goal&&!profile.starters.includes(id)) {
+        profile.starters.push(id);
+        log.unlocks.push(gear[id][0]);
+      }
+    }
+  }
+  summonSecret() { bossRules.spawn(this,expedition.secret); }
   canEvolve(id) {
     return !!evolutions[id] && !this.evolved[id] && this.items[id]===5 &&
       this.items[evolutions[id][0]]>0;
@@ -136,14 +169,16 @@ class Run {
     this.texts.push({x:at.x+this.random()*10-5,y:at.y-13,text,color,critical,life:critical?0.72:0.54});
   }
   heal(hp) {
+    if(this.event?.type==='hunt') return;
     const p=this.player, amount=Math.min(p.max-p.hp,hp);
     p.hp+=amount;
+    this.report.healed+=amount;
     if(amount>0) this.float(p,'+'+amount,'#74ff9c');
   }
 
   offer(chest=false) {
     if(this.items.every(rank=>rank===5)) {
-      this.heal(40); this.effect(5,this.player,1.4); this.sound('level');
+      this.heal(potionHeal); this.effect(5,this.player,1.4); this.sound('level');
       return;
     }
     this.state = 'draft';
@@ -192,7 +227,7 @@ class Run {
   }
   rankUp(id) {
     this.items[id]++;
-    if(id===6) { this.player.max+=24; this.heal(32); }
+    if(id===6) { this.player.max+=24; this.heal(24); }
     if(evolutions[id]) this.cool[id]=0;
   }
   // A boss chest grants one reward at opening. Its reveal cannot be rerolled.
@@ -214,6 +249,7 @@ class Run {
     else if(kind==='rank') this.rankUp(id);
     else this.mastery[id]++;
     this.reward={id,kind,victory};
+    if(chest.rare) this.gravesilver=this.reward.rare=true;
     if(chest.legend) {
       bossRules.award(this,chest.legend);
       this.reward.legend=chest.legend;
@@ -232,36 +268,46 @@ class Run {
     const p=this.player;
     if(this.state!=='play' || p.recovery>0) return;
     if(x||y) p.dir=Math.atan2(y,x);
-    p.dash=0.17; p.inv=Math.max(0.35,p.inv); p.recovery=dashCooldown*this.haste;
+    this.pull=null;
+    p.dash=0.17; p.inv=Math.max(0.35,p.inv); p.recovery=this.dashTime;
     this.sound('dash');
     this.sparks(p,'#ff6649',12);
   }
-  hurt(damage, source) {
+  hurt(damage, source, cause) {
     const p=this.player;
     if(p.inv>0||this.state!=='play') return;
     if(this.legendary[10] && this.ward<=0) {
       this.ward=24; p.inv=0.76; this.effect(10,p,1); this.float(p,'BLOCK','#7dfdd2');
       this.sound('pulse'); return;
     }
-    const n=Math.round(damage*(this.bloodMoon?1.25:1)*(1-this.items[7]*0.08-this.eventBuffs.armor));
+    const n=Math.round(damage*(this.bloodMoon?1.25:1)*(1-this.items[7]*0.08-this.eventBuffs.armor-(this.blessed?0.1:0)));
+    this.report.taken+=Math.min(p.hp,n);
     p.hp=Math.max(0,p.hp-n); p.inv=0.76; p.red=0.33;
     this.float(p,'-'+n,'#ff7572'); this.shake=4;
     this.sound('hurt'); this.sparks(p,'#ff2842',11);
     if(!p.hp && this.revives) {
       this.revives--; p.hp=Math.ceil(p.max/2); p.inv=3;
+      this.report.healed+=p.hp;
       this.effect(5,p,2); this.sound('level'); this.notify('Crown revival');
     }
-    else if(!p.hp) { this.state='dead'; this.sound('death'); }
+    else if(!p.hp) {
+      this.report.death=cause||foeNames[source?.kind]||'Enemy strike';
+      this.state='dead'; this.sound('death');
+    }
     else if(source && this.items[7]) this.hit(source,this.items[7]*20,120);
+    return true;
   }
-  hit(e,damage,force=0,canCrit=true) {
+  hit(e,damage,force=0,canCrit=true,origin=this.player,weapon=null) {
     if(e.hp<=0||e.intro>0||e.guard>0||this.state!=='play') return;
-    const crit=canCrit && this.random()<this.critChance+(this.legendary[11]?0.15:0);
+    if(threatRules.blocked(this,e,origin)) return;
+    const crit=canCrit && this.random()<this.critChance+(this.legendary[11]?0.15:0)+(this.legendary[expedition.secret]?0.1:0);
     const n=Math.round(damage*this.power*(crit?1.75:1));
+    if(weapon!==null) this.report.damage[weapon]+=Math.min(e.hp,n);
+    if(crit) this.report.critical=Math.max(this.report.critical,n);
     e.hp-=n;
     e.flash=0.115;
     if(e.major && e.hp>0) bossRules.advancePhase(this,e);
-    if(force && !e.major && !e.goblin) {
+    if(force && !e.major && !e.goblin && !e.mini) {
       const a=angleTo(this.player,e);
       const f=force*(e.elite||e.kind===3||e.kind===9?0.32:1);
       e.kx=Math.cos(a)*f; e.ky=Math.sin(a)*f;
@@ -271,12 +317,22 @@ class Run {
       this.shake=Math.max(this.shake,2.1);
       this.stop=0.038; this.lastImpact=this.time;
     }
-    if(e.hp>0) { this.sparks(e,'#ffb67c',3,42); return; }
+    if(e.hp>0) { this.sparks(e,'#ffb67c',3,42); return true; }
     this.kills++;
+    if(e.major||e.mini||e.elite&&!e.hunter&&!e.captain) {
+      const book=e.major?this.report.bosses:this.report.minis;
+      const name=foeNames[e.kind];
+      book[name]=(book[name]||0)+1;
+      this.report.bonus+=e.kind===expedition.secret?50:e.major?25:5;
+    }
+    expedition.defeat(this,e);
     eventRules.defeat(this,e);
     if(!e.major&&!e.goblin) {
-      this.corpses.push({x:e.x,y:e.y,kind:e.kind,row:e.row,age:0,face:e.face});
+      const canRaise=!e.raised&&!e.elite&&e.kind<threatRules.sniper;
+      this.corpses.push({x:e.x,y:e.y,kind:e.kind,row:e.row,age:0,face:e.face,canRaise});
       if(this.corpses.length>70) this.corpses.shift();
+      if(e.kind===threatRules.rot) journeyRules.poison(this,e);
+      if(this.pull?.owner===e) this.pull=null;
     }
     this.effect(e.kind===0||e.kind===3?7:6,e,e.elite?1.3:0.71);
     if(e.major) {
@@ -284,21 +340,31 @@ class Run {
       this.state='slain'; this.dying={enemy:e,age:0};
       this.stop=0; this.shake=5;
       this.sound('boom');
-      if(e.kind===5) { this.crowns++; this.nextBoss=this.time+90; }
+      if(e.kind===5) { this.crowns++; this.nextBoss=this.time+90; this.ring=null; }
       this.sparks(e,'#ffd375',60,170);
     }
+    // Revived bodies cannot be farmed. The hunt pays out once as a group.
+    if(e.raised || e.hunter) return true;
     const roll=this.random();
     this.drop(e, e.elite||roll<0.015 ? 16 : roll<0.085 ? 15 : foes[e.kind][5]);
-    if(e.elite||e.major) {
+    if(e.major || e.elite&&!e.captain) {
       const chest=this.drop(e,13,15);
       chest.boss=true;
+      if(e.crypt) chest.rare=true;
       if(e.major) chest.legend=e.kind;
       if(e.kind===5) this.kingChest=chest;
     }
-    else if(roll>0.976) this.drop(e,12,-12);
-    else if(roll>0.967) this.drop(e,11,12);
+    else if(roll>0.976) {
+      // A single run clock keeps healing from scaling with late horde size.
+      if(this.time>=this.nextPotion && this.event?.type!=='hunt') {
+        this.drop(e,12,-12);
+        const interval=this.quick || this.time<300?12:this.time<600?20:30;
+        this.nextPotion=this.time+interval;
+      }
+    } else if(roll>0.967) this.drop(e,11,12);
     if(e.goblin||e.elite||e.major||this.random()<0.05)
       this.drop(e,17,-14).value=e.goblin?35:e.elite||e.major?10:1;
+    return true;
   }
   drop(at,id,offset=0) {
     const drop={id,x:at.x+offset,y:at.y,age:0,pull:false};
@@ -325,7 +391,7 @@ class Run {
       if(d.boss) { this.openBossChest(d); return; }
       this.drops.splice(i,1);
       if(d.id===13) { this.offer(true); return; }
-      if(d.id===12) { this.heal(25); this.sound('gem'); }
+      if(d.id===12) { this.heal(potionHeal); this.sound('gem'); }
       if(d.id===11) {
         for(const gem of this.drops) if(gem.id>=14 && gem.id<=16) gem.pull=true;
         this.sound('chest'); this.notify('Soul harvest');
@@ -363,6 +429,7 @@ class Run {
       next:1+this.random()*1.8,face:1,phase:this.random()*TAU,scythe:0,
       charge:0, aim:0, wind:0};
     this.enemies.push(e);
+    if(kind>=threatRules.sniper && kind<expedition.first) threatRules.prepare(this,e);
     return e;
   }
   waves(dt) {
@@ -370,12 +437,15 @@ class Run {
     const pressure=this.quick?t:t*0.54;
     const horde=!this.quick && t>=600;
     bossRules.waves(this);
-    if(!this.boss && t>=this.nextElite) {
-      this.spawn(3,...this.edge(),true);
+    if(!this.boss && !this.trial && t>=this.nextElite && this.event?.type!=='hunt') {
+      if(!this.quick && this.nextElite===180) {
+        threatRules.party(this);
+        this.sound('boss');
+      } else expedition.summonMini(this,...this.edge());
       this.nextElite=t+(this.quick?41:74);
-      this.notify('A warden approaches'); this.sound('boss');
     }
-    if(!this.boss && t>=this.nextRush) {
+    threatRules.waves(this);
+    if(!this.boss && !this.trial && t>=this.nextRush) {
       const a=this.random()*TAU;
       const wave=this.rush++%3, kind=[1,6,7][wave];
       const size=Math.min(horde?54:36,Math.ceil((9+pressure/18)*(wave===1?0.55:1)*(horde?1.6:1)));
@@ -383,8 +453,14 @@ class Run {
         const side=wave===2 && i%2 ? Math.PI : 0;
         this.spawn(kind,...this.edge(a+side+i*0.081));
       }
+      const eliteWave=horde && t<720;
+      if(eliteWave) {
+        const flank=[threatRules.sniper,threatRules.warden,threatRules.weaver][wave];
+        this.spawn(wave===1?6:3,...this.edge(a),true).captain=true;
+        this.spawn(flank,...this.edge(a+Math.PI),true).captain=true;
+      }
       this.nextRush=t+(horde?19:32);
-      this.notify(['Night swarm','Dire wolf pack','Venom brood'][wave]);
+      this.notify(eliteWave?'Elite horde':['Night swarm','Dire wolf pack','Venom brood'][wave]);
     }
     this.spawnDelay-=dt;
     while(this.spawnDelay<=0) {
@@ -404,8 +480,11 @@ class Run {
     }
   }
   projectile(at,a,speed,type,damage,hits=1,rank=0,evolved=false) {
-    this.shots.push({x:at.x,y:at.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,a,
-      type,damage,hits,rank,age:0,evolved,touched:new Set()});
+    const shot={x:at.x,y:at.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,a,
+      type,damage,hits,rank,age:0,evolved,touched:new Set()};
+    if(type===2) shot.cause=foeNames[at.kind]||'Enemy bolt';
+    this.shots.push(shot);
+    return shot;
   }
   advanceEnemies(dt) {
     const p=this.player;
@@ -429,13 +508,17 @@ class Run {
         continue;
       }
       if(d>maxD) {
+        threatRules.reset(this,e);
         [e.x,e.y]=this.edge();
         e.charge=0; e.wind=0;
+        if(e.mini) { e.cast=0; e.marks=[]; e.next=0.6; }
         continue;
       }
       e.face=e.x<p.x?1:-1;
       e.flash-=dt; e.slow-=dt; e.next-=dt;
       let speed=e.speed*(e.slow>0?0.45:1)*(this.bloodMoon?1.2:1), dir=a;
+      if(e.mini) [dir,speed]=expedition.move(this,e,dt,a,d,speed);
+      else if(e.kind>=threatRules.sniper) [dir,speed]=threatRules.move(this,e,dt,a,d,speed);
       if(e.kind===1) dir+=0.44*Math.sin(this.time*6+e.phase);
       if(e.kind===2) dir+=0.5*Math.cos(this.time*3+e.phase);
       if(e.kind===4) {
@@ -482,8 +565,9 @@ class Run {
           if(dx*dx+dy*dy>=sep*sep) continue;
           const gap=Math.sqrt(dx*dx+dy*dy)||0.1;
           const push=(sep-gap)/gap*0.25;
-          e.x+=dx*push; e.y+=dy*push;
-          b.x-=dx*push; b.y-=dy*push;
+          // A crowd cannot shove a charging miniboss out of its marked lane.
+          if(!e.mini||!(e.cast>0||e.charge>0)) { e.x+=dx*push; e.y+=dy*push; }
+          if(!b.mini||!(b.cast>0||b.charge>0)) { b.x-=dx*push; b.y-=dy*push; }
         }
       }
       if(!buckets.has(cell)) buckets.set(cell,[]);
@@ -491,22 +575,23 @@ class Run {
       if(distance2(e,p)<(e.r+7)**2) this.hurt(e.damage,e);
       if(this.state!=='play') return;
     }
+    threatRules.links(this,dt);
   }
 
-  blast(at,radius,damage,row,force=0) {
+  blast(at,radius,damage,row,force=0,weapon=null) {
     this.effect(row,at,radius/42);
     for(const e of this.enemies) {
-      if(e.hp>0 && distance2(e,at)<(radius+e.r)**2) this.hit(e,damage,force);
+      if(e.hp>0 && distance2(e,at)<(radius+e.r)**2) this.hit(e,damage,force,true,at,weapon);
     }
   }
-  delayBlast(at,delay,radius,damage,row,force=0,weapon=null) {
-    this.pending.push({x:at.x,y:at.y,delay,wait:delay,radius,damage,row,force,weapon});
+  delayBlast(at,delay,radius,damage,row,force=0,weapon=null,credit=null) {
+    this.pending.push({x:at.x,y:at.y,delay,wait:delay,radius,damage,row,force,weapon,credit});
   }
   advanceBlasts(dt) {
     for(const b of this.pending) {
       b.wait-=dt;
       if(b.wait>0) continue;
-      this.blast(b,b.radius,b.damage,b.row,b.force);
+      this.blast(b,b.radius,b.damage,b.row,b.force,b.credit);
       if(b.row===9) this.sound('boom');
     }
     this.pending=this.pending.filter(b=>b.wait>0);
@@ -526,14 +611,18 @@ class Run {
   }
   attack(dt) {
     const p=this.player, items=this.items;
-    this.orbit+=dt*3.4/this.haste;
+    const attackDelay=this.haste*(this.gravesilver?0.88:1);
+    this.orbit+=dt*3.4/attackDelay;
     const blades=this.blades();
     let target=null, best=330**2;
     for(const e of this.enemies) {
       if(e.hp<=0) continue;
-      if(items[3] && !(e.intro>0 || e.guard>0) && e.scythe<=0 && blades.some(point=>distance2(point,e)<(e.r+11)**2)) {
-        this.hit(e,this.weaponDamage(3,11+items[3]*4),47);
-        this.effect(2,e,0.5); e.scythe=0.21;
+      if(items[3] && !(e.intro>0 || e.guard>0) && e.scythe<=0) {
+        const blade=blades.find(point=>distance2(point,e)<(e.r+11)**2);
+        if(blade) {
+          this.hit(e,this.weaponDamage(3,11+items[3]*4),47,true,blade,3);
+          this.effect(2,e,0.5); e.scythe=0.21;
+        }
       }
       const d=distance2(e,p);
       if(e.hp>0 && d<best) { target=e; best=d; }
@@ -562,9 +651,9 @@ class Run {
         for(const e of this.enemies) {
           const d=distance2(e,p);
           if(d<=(radius+e.r)**2 && (evo||d<22**2||Math.cos(angleTo(p,e)-a)>-0.09))
-            this.hit(e,damage(evo?72:18+n*8),168);
+            this.hit(e,damage(evo?72:18+n*8),168,true,p,id);
         }
-        if(evo && this.kills>before && this.time-this.lastDrain>=1) {
+        if(evo && this.kills>before && this.time-this.lastDrain>=2) {
           this.lastDrain=this.time; this.heal(1);
         }
         this.cool[id]=0.68-n*0.054; this.sound('slash');
@@ -582,20 +671,20 @@ class Run {
         if(!list.length) continue;
         const primary=list.slice(0,n+1),secondary=list.slice(n+1);
         for(const e of primary) {
-          this.hit(e,damage(evo?100:26+n*10),80); this.effect(4,e,1.52);
+          this.hit(e,damage(evo?100:26+n*10),80,true,p,id); this.effect(4,e,1.52);
           if(!evo) continue;
           const j=secondary.findIndex(b=>distance2(b,e)<120**2);
           if(j===-1) continue;
           const [b]=secondary.splice(j,1);
-          this.hit(b,damage(90),65); this.effect(4,b,0.83);
+          this.hit(b,damage(90),65,true,p,id); this.effect(4,b,0.83);
           this.fx.push({row:4,x:e.x,y:e.y,toX:b.x,toY:b.y,age:0});
         }
         this.cool[id]=2.38-n*0.125; this.sound('zap');
       } else if(id===5) {
         const radius=57+n*9;
         if(best>(radius+target.r)**2) continue;
-        this.blast(p,radius,damage(8+n*5),3);
-        if(evo) for(let j=1;j<=3;j++) this.delayBlast(p,0.4*j,83,damage(15),3);
+        this.blast(p,radius,damage(8+n*5),3,0,id);
+        if(evo) for(let j=1;j<=3;j++) this.delayBlast(p,0.4*j,83,damage(15),3,0,null,id);
         this.cool[id]=1.19-n*0.068; this.sound('pulse');
       } else if(id===12) {
         const count=evo?7:n+1;
@@ -609,8 +698,8 @@ class Run {
         if(evo) marks.push(this.enemies.find(e=>e.hp>0&&distance2(e,target)>70**2&&distance2(p,e)<260**2)||target);
         marks.forEach((mark,i)=>{
           const delay=0.26+i*0.18;
-          this.delayBlast(mark,delay,29+n*5,damage(32+n*14),9,118,gearIcon(id,evo));
-          if(evo) this.delayBlast(mark,delay+0.25,68,damage(42),9,64);
+          this.delayBlast(mark,delay,29+n*5,damage(32+n*14),9,118,gearIcon(id,evo),id);
+          if(evo) this.delayBlast(mark,delay+0.25,68,damage(42),9,64,null,id);
         });
         this.cool[id]=2.2-n*0.145;
       } else if(id===14) {
@@ -619,48 +708,53 @@ class Run {
       } else if(id===15) {
         const radius=66+n*8;
         if(best>(radius+target.r)**2) continue;
-        this.blast(p,radius,damage(13+n*7),8,200);
-        if(evo) for(let i=1;i<=2;i++) this.delayBlast(p,0.37*i,radius+17*i,damage(41),8,92);
+        this.blast(p,radius,damage(13+n*7),8,200,id);
+        if(evo) for(let i=1;i<=2;i++) this.delayBlast(p,0.37*i,radius+17*i,damage(41),8,92,null,id);
         this.cool[id]=2.85-n*0.15; this.sound('pulse');
       }
-      this.cool[id]*=this.haste;
+      this.cool[id]*=attackDelay;
     }
   }
   advanceShots(dt) {
     for(const s of this.shots) {
       if(this.state!=='play') break;
       s.age+=dt;
+      if(s.lane) {
+        threatRules.advanceShot(this,s);
+        continue;
+      }
       if(s.type===4 && s.age>=0.56) {
         if(!s.returning) { s.touched.clear(); s.returning=true; }
         s.a=angleTo(s,this.player);
         s.vx=Math.cos(s.a)*420; s.vy=Math.sin(s.a)*420;
         if(distance2(s,this.player)<(10+dt*420)**2) {
-          if(s.evolved) this.blast(s,60,s.damage,2,55);
+          if(s.evolved) this.blast(s,60,s.damage,2,55,14);
           s.hits=0; continue;
         }
       }
       s.x+=s.vx*dt; s.y+=s.vy*dt;
       if(s.type===2) {
-        if(distance2(s,this.player)<12**2) { this.hurt(s.damage); s.hits=0; }
+        if(distance2(s,this.player)<12**2) { this.hurt(s.damage,null,s.cause); s.hits=0; }
         continue;
       }
       for(const e of this.enemies) {
         if(e.hp<=0||s.touched.has(e.id)||distance2(e,s)>(e.r+6)**2) continue;
         s.hits--; s.touched.add(e.id);
         if(s.type===0) {
-          e.slow=1.8; this.hit(e,s.damage,56); this.sparks(e,'#76faff',6);
-          if(s.evolved && s.touched.size===1) {
-            this.blast(e,43,s.damage*0.5,10);
+          const landed=this.hit(e,s.damage,56,true,s,1);
+          if(landed) { e.slow=1.8; this.sparks(e,'#76faff',6); }
+          if(landed && s.evolved && s.touched.size===1) {
+            this.blast(e,43,s.damage*0.5,10,0,1);
             for(const b of this.enemies) if(distance2(e,b)<(43+b.r)**2) b.slow=2.2;
           }
         } else if(s.type===1) {
           const radius=36+s.rank*5;
-          this.blast(s,radius,s.damage,1,98); this.sound('boom');
+          this.blast(s,radius,s.damage,1,98,2); this.sound('boom');
         } else if(s.type===3) {
-          if(s.evolved) e.slow=1.5;
-          this.hit(e,s.damage,36); this.sparks(s,'#7ef896',4,48);
+          if(this.hit(e,s.damage,36,true,s,12) && s.evolved) e.slow=1.5;
+          this.sparks(s,'#7ef896',4,48);
         } else if(s.type===4) {
-          this.hit(e,s.damage,30); this.sparks(s,'#d2afff',4,52);
+          this.hit(e,s.damage,30,true,s,14); this.sparks(s,'#d2afff',4,52);
         }
         if(s.hits<=0) break;
       }
@@ -711,6 +805,10 @@ class Run {
       if(x && p.swing<=0) p.face=x>0?1:-1;
       p.x+=this.speed*dt*Math.cos(p.dir); p.y+=this.speed*dt*Math.sin(p.dir);
     }
+    threatRules.pull(this,dt);
+    journeyRules.tick(this,dt);
+    if(this.state!=='play') return;
+    expedition.tick(this,dt);
     this.waves(dt);
     eventRules.tick(this,dt);
     if(this.state!=='play') return;

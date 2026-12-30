@@ -1176,6 +1176,590 @@ def lich(f):
             dot(side*(12+swing(t, 3, i)), y-36-t*3, 'NeeEJP'[t])
 
 
+def boots(f, width, heavy=False):
+    """Two offset strides, with the far boot in shadow."""
+    for side in (1, -1):
+        x = side * (width + swing(f, 4, 0.52))
+        y = -max(0, side*swing(f, 3, 2.1))
+        polygon('i', (side*width-2, -12), (side*width+2, -12), (x+2, y-3), (x-2, y-3))
+        part(x-2, y-7, """
+            SaaSs
+            sSSsd
+            .dsi
+            .dsd
+            dsSsd
+            iSsSSs
+            idddddd
+        """, change=('aSSssd' if side == 1 else '') if heavy else 'aBSbswdg')
+
+
+def sniper(f):
+    y = -30-abs(swing(f, 1))
+    boots(f, 3)
+    # Torn scarf, quiver and red-fletched bolts.
+    for i in range(2):
+        end = y+10+i*5+swing(f, 3, i)
+        polygon('r', (-4, y+8), (-18, end+2), (-12, end-2), (-22, end-3), (-7, y+6))
+        line(-7, y+6, -20, end-3, 'R')
+    for i in range(3):
+        x = -12-3*i
+        line(-6, y+17, x, y+1+i, 'u')
+        part(x-1, y+i, 'oR oOo .r')
+    line(-15, y+6, -6, y+16, 'G')
+    line(-14, y+5, -5, y+15, 'T')
+    part(-7, y+10, """
+        .dsSSSssssddd
+        dsaaSSdsdsiidd
+        sSSsdgTtgddsi
+        isidggdgtGii
+        iiddgdssgtGi
+        .idtsssdigti
+        .tgGGgtTtGGt
+        iddddiidddsi
+        isddiiiidddi
+        ddiiirRrdidi
+        sididRoRri.i
+        d.iirR.rr
+        ...ir
+    """)
+    part(-7, y, """
+        ....rRRRoo
+        ..rRoooORRRr
+        .rRoRRRrrrRoo
+        rRoRrrKKKKKRRR
+        RoRrrKbbuuuuurr
+        rRrriKBKKKBKKU
+        rRriKBKOoKUOfK
+        rrriKbuFKUBKfK
+        .rrriKBBuuuuK
+        .rRrrrRuBuuu
+        ..RRoooOoooRr
+        ...rRRRrrrRrr
+    """)
+    x = 12+swing(f, 1)
+    v = y+13+swing(f, 1, 1)
+    for side in (-1, 1):
+        line(x, v, x+3, v+side*6, 't')
+        line(x+1, v, x+4, v+side*6, 'T')
+        line(x+3, v+side*6, x-1, v+side*14, 't')
+        line(x+4, v+side*6, x-1, v+side*14, 'Y')
+        line(x-2, v+side*14, -3, v, 'G')
+        dot(x-2, v+side*14, 'O')
+    line(5, v+2, x, v+2, 'B')
+    part(x-2, v, 'uUUU Bbuu .Buu')
+    line(-6, v, x+10, v, 'O')
+    part(x+6, v-2, 'O. fFO fFFWfO fFO O.')
+    part(-9, v-1, 'saSSssBuu sSSsdBuUu .ssdd.bB')
+
+
+def necromancer(f):
+    y = -36+swing(f, 1)
+    for i in range(5):
+        x = i*4-8
+        tip = -2-(i%2)*3+swing(f, 1, i)
+        dx = x-3+swing(f, 2, i)
+        polygon('n', (x, y+14), (x+4, y+18), (dx+3, tip-4), (dx, tip))
+        line(x, y+21, dx, tip, 'N')
+        dot(dx, tip, 'e')
+    part(-10, y+11, """
+        ..BuuuBnnnnnBUuuUB
+        .uUUuUBBNNNBBuUUuuu
+        uUBKKbUBUuUuUBbKKuUB
+        BBKBubnBuuuuBnBUuKBB
+        ubbUnNnniBBinNnBUbbU
+        b.nBNEeNKeeKNeeNb.nB
+        ..nNNnNiEJJEiNnNn
+        ..nNninnKEEKnninNn
+        ..nninnniKKinnninn
+        .nNnBuuuUBBUuuuBnNn
+        .nNnnbbBbEBbBbbnnNn
+        nNnnninnNJEnninnnnNn
+        nentninnnEnnninnten
+        ..nNninininininnNn
+        ..nenininnnininNen
+        .nNeniiinnniiiinNen
+        nneNninininininnNen
+    """)
+    for s in [-1, 1]:
+        part(s*5, y-1, """
+            .....U
+            ..U..u
+            ..u.BU
+            ..uBU
+            .BuU
+            BuU
+            Bb
+        """, flip=s<0)
+    part(-6, y+1, """
+        ...BUUUUuB
+        ..uUUuBUUUu
+        .BUuUuBuUUUB
+        .BUUuuuUuUuu
+        .bUBBKKuBKKu
+        .bUBKEeKUEeK
+        .BubKJJBuJJK
+        ..BbuuuKBuuB
+        ...BbUBuBuB
+        ..NnKBbubuB
+        .eNnKibuBbiNn
+        NnnNnniiiinnNn
+    """)
+    x = 13+swing(f, 1, 0.6)
+    line(x, y+8, x-2, y+34, 'B')
+    line(x+1, y+8, x-1, y+34, 'U')
+    part(x-3, y+4, 'U......U uB....Bu .uU..Uu ..uUUu ...BB ...Bu')
+    part(x-2, y+19, 'bUuUu bBuBu .bbB')
+    part(x-1, y-2+swing(f, 1), '..e .eE .eJe eEJEe eEJEe .eEe ..N')
+    for i in range(3):
+        dot(x+swing(f, 5, i*2), y+3+swing(f, 4, i*2+1.57), 'eEJ'[i])
+    part(-14, y+16+swing(f, 2), 'U.u.U.uu B.uBuBUb .uUUuBuB ..BBbnNn ...nNeNn')
+
+
+def chain_warden(f):
+    boots(f, 5, True)
+    y = -35-abs(swing(f, 1))
+    part(-10, y+10, """
+        .tTtGSSssssssdssStTt
+        tsaSSSsddiiiddsSSaatG
+        GsSSssddgigigdssSSsGg
+        .GgtssdgTttTtgdssgtg
+        .ddssdgTiOoOTtgdsdii
+        .dsssdgTOfFfOTgdssdi
+        .ddssdgtioOfitgdssdi
+        .iddssdgTitiTgdsddi
+        ..iiddsdgTTTgdssdi
+        ..iisdssdgTgdssddi
+        .tGGgGgtTTTTtgGgGGt
+        .GttgtgGYggYGgtgttG
+        .ggdgggdgTTgdgggdgg
+        issddiidrrRrriiddssi
+        dsdiiirRrooRrrriiidsd
+        idii.rRrorRrorr.iidi
+        ii..rRor.rR.rorr..ii
+        ....rRr..rr..ror
+        ....rr....r...rr
+    """)
+    part(-7, y, """
+        .....sSaaaa
+        ...dsaaASSSsd
+        ..dsaSSsTtsSsd
+        .dssSssdTgdsSsd
+        .dsssssdTgdsSsd
+        .dsdsssdTgdsssd
+        .dddKKKKKKKKKKK
+        .iddKOOOfKfOOOK
+        .dddKrrrKKKrrrK
+        .dsSSdSdaSdsSsd
+        ..dssKSKaSKsds
+        ...dsKsKsSKsd
+        ....ddssddsi
+    """)
+    for s in (-1, 1):
+        part(7*s, y+6, """
+            ........a
+            ....a..sS
+            ....S.dsS
+            .saSsSssd
+            tTttaAAaSs
+            GsssttTTTTt
+            dssdddddssG
+            igGGGgdsssd
+            ..ttTTtGgg
+            ...ssssd
+        """, flip=s<0)
+    # Loop of alternating iron links and an upturned barbed hook.
+    for i in range(8):
+        x = -15+i*4
+        h = y+18+round((1-((i-3.5)/3.5)**2)*(7+swing(f, 1)))
+        part(x, h, '.aSS aKKs .ss' if i%2 else 'SaaSs .dd')
+    part(-17, y+16, 'sSSSSs saaSss dssdsd .didid')
+    v = y+15+swing(f, 2)
+    part(12, v, 'sssaSs ssSaSSs dsSSsss .dddi')
+    part(16, v-9, """
+        ....Aa
+        ...aAsS
+        ..aAs.i
+        ..aS
+        .aAs
+        .aSs......W
+        .aASs....Aa
+        ..aASSsSaSs
+        ...aAAaSSs
+        ....saaaS
+        ..tTt
+        .gGg
+    """)
+
+
+def rotting_corpse(f):
+    boots(f, 4)
+    y=-25-abs(swing(f, 1))
+    part(-10, y+4, """
+        ...hhllhhHHhhH
+        ..hlLLlllhNhhhlh
+        .hlLllhhlhHNNhhhH
+        hllhhNhllhHnhhlllH
+        hllhHnHhhhNnhllLlh
+        hlhHnnhhhlhhhlhhhlh
+        HhNnhllhlllHhHhHhhH
+        HHHhlLLhlLLlhhllhHlh
+        .hhlLLlhlLllhlLLlhhh
+        .HhlllhlLlhlhhlLlhhH
+        .HhhhhhhllhllhhhlhhH
+        ..HhNNhHhhlhhNNnhhH
+        ..wHhhnnHhhnnhhhHn
+        ..xwwHHHNNHHHHNNw
+        .xwwgxxwwwwggxwww
+        .wwww.wwxxxx.w.ww
+        .ww...ww.w..ww..w
+    """)
+    part(0, y, """
+        ...hllLlh
+        .hlLLllhlhh
+        hlLhhHhhHhhl
+        hhhhHKHhhhHh
+        hHHHKKKKhKKK
+        HHnKKELKhKEL
+        HHhNKKKhHhKK
+        .HhllhhHHhh
+        ..HhKBUbUbK
+        ...HKrKKrK
+        ...hHhBuuH
+        ....HhhhH
+    """)
+    for x,h in [(-9, 1), (-11, 6), (-6, 4)]:
+        part(x, y+h+swing(f, 1, x), '.ll lLLl lELh .hh')
+    for s in (-1, 1):
+        part(1+s*10, y+10+swing(f, 2, s), """
+            .hhh
+            hllhH
+            HhhhH
+            .Hhlh
+            .HhhH
+            ..HlhH
+            ...hhhlh
+            ...HhhHh
+            ....hH.H
+        """, flip=s<0)
+    dot(11,y+10+f,'L')
+
+
+def shield_knight(f):
+    boots(f, 4, True)
+    y=-33-abs(swing(f, 1))
+    tip = y+11+swing(f, 2)
+    polygon('c', (-5,y+10), (-15,y+21), (-20,tip+16), (-4,y+24))
+    line(-6,y+11,-19,tip+15,'C')
+    part(-7, y+11, """
+        .sSaaaASSSssd
+        SaaAaaaaSSSSss
+        SSSaSdsassssds
+        sSSssddsasssdd
+        dSsdsSSSaaSss
+        dssdsaSSSSssd
+        .dsddssSSsdd
+        .gtGGTTTTGgt
+        ssdcccgTgcccSs
+        sSsdccgtgccsSs
+        dsSsdctTtcsSsd
+        idssdctTtcdssi
+        ..i.dcgtgcd.i
+        ....igTTTgi
+        ......gTg
+    """)
+    blade(-8, y+19, -143+swing(f, 6), 17)
+    part(-11, y+17, 'ssaSSs sSSssd ddsdd')
+    part(-7, y, """
+        .....sssSSss
+        ...sSaAaaaSSs
+        ..sASsSSSsSSSs
+        .dSasdsSsdsSSSs
+        .sSssdsasdsSSSs
+        .sssstTYTttTTTt
+        .sdddKKKKKKKKKK
+        .dssdKCjJJjKJJK
+        .dssSsssaSSssss
+        .idsSsKKSKKsKsS
+        ..dsssKKSKKsKs
+        ...ddsssaSSsS
+        ....iddsSSsd
+    """)
+    polygon('C',(0,y+2),(-2,y-4),(-10,y-5),(-18,y+2+swing(f,2)),(-7,y-1))
+    line(-1,y-3,-10,y-4,'j')
+    dot(-9,y-4,'J')
+    part(3+swing(f,1), y+9, """
+        ......TTTT
+        ..aAATYYYYTAAa
+        WAStttaaaaatttSW
+        ASgccCCjjCCccgSA
+        ASgcccCjjCcccgSA
+        aSgccccJJccccgSa
+        aSgcccjWWjcccgSa
+        aSgccjWjjWjccgSa
+        aSgcjWjTTjWjcgSa
+        aSgjWjTYWTjWjgSa
+        aSgcjWjTTjWjcgSa
+        aSgccjWjjWjccgSa
+        aSgcccjWWjcccgSa
+        aSgccccJJccccgSa
+        .aSgcccjjcccgSa
+        .aSgcccjjcccgSa
+        ..aSgccjjccgSa
+        ...aSgcjjcgSa
+        ....aSgjjgSa
+        .....aSggSa
+        ......aSSa
+        .......aa
+    """)
+
+
+def soul_weaver(f):
+    y=-35+swing(f, 2)
+    # Six hinged limbs suspend a faceted void crystal between their tips.
+    for s in (-1,1):
+        for i in range(3):
+            x=s*(14+swing(f, 2, i))
+            h=y+4+i*10+swing(f, 3, i*2)
+            u=x+s*(5-i*2)
+            v=h+9*(i-1)
+            line(s*4, y+13, x, h, 'V')
+            line(s*4, y+12, x, h-1, 'P')
+            line(x, h, u, v, 'p')
+            line(x+s, h, u, v, 'v')
+            part(x-1,h-1,'.P pMp .p')
+            dot(u,v,'M')
+            dot(u-s,v+1,'m')
+    for i in range(4):
+        x=-6+i*4
+        line(x,y+14,x+swing(f,3,i),y+26,'V')
+        dot(x+swing(f,3,i),y+26,'M')
+    part(-8,y, """
+        .P............P
+        .pP....m.....Pp
+        .VpP..mMm...PpV
+        ..VpP.mMm..PpV
+        ..vVPPpppPPpVv
+        ..vVpgTTTTgpVv
+        ..VpgtKmmKtgVp
+        .pVvKmmMMmmKvVp
+        .pVvKMiWWiMKvVp
+        .vVvKmmMMmmKvVv
+        ..vVgtKmmKtgVv
+        ..VvpgTTTTgpvV
+        .PpvVPPppPPVvpP
+        pPVvKppVVppKvVPp
+        .viviKpPPpKiviV
+        ..iVvKvmmvKvVi
+        ...pVvmMMmvVp
+        ....VvmWWmvV
+        .....VvMMvV
+        ......vmmv
+        .......pp
+    """)
+
+
+def iron_tusk(f):
+    y = -30 + swing(f, 1, 0.5)
+    for s in (-1, 1):
+        for side in (-1, 1):
+            x = s*12 + side*3
+            step = x + side*s*swing(f, 3)
+            low = -max(0, side*s*swing(f, 3, 1.57))
+            polygon('d' if side > 0 else 'i', (x-4,y+15),(x+3,y+16),
+                    (step+2,low),(step-3,low))
+            part(step-3,low-5,'ggtttG gGTTtG isssaS iidsssa iiKKii')
+    polygon('i',(-22,y+5),(-9,y-1),(13,y-1),(20,y+15),
+            (12,y+22),(-14,y+21),(-23,y+14))
+    for i in range(6):
+        x = -20+i*6
+        h = y + abs(3-i) - 1
+        polygon('s',(x,h+8),(x-5,h-7),(x+6,h+1),(x+10,h+14),(x,h+16))
+        polygon('d',(x,h+7),(x+3,h+5),(x+8,h+13),(x,h+16))
+        line(x-5,h-7,x+4,h,'a')
+        line(x,h+2,x+6,h+13,'t')
+        dot(x+4,h+8,'Y')
+    part(6,y+1,'''
+        aa.............s
+        sSs....aa....sSS
+        .ssSsaATTAssSSs
+        ..saATYTTTtaaSs
+        ..dSSTtSSSSTttSS
+        .dssTtSaaaSSTtSSa
+        idssTssSSSsstTSssd
+        isssStsssssSStTssa
+        isSssaTTTTTTTTYTSSa
+        ddsssKKKKKKKKKKKKaS
+        ddsSdKKrooOFKKSssaaa
+        idsStKKRRooKKTtsssSSs
+        .ddSttiKKKKTsStTTTTTTt
+        ..dSsaattTsssdstGGGggt
+        ..idsSSSSssddiGtKKtKKt
+        ...iiddssdddiiGGKKTKKt
+        .....iiidddiiiiGGGGGG
+        ........idsssdgttttt
+    ''')
+    for i in (0, 9):
+        x = 12+i
+        polygon('B',(x,y+17),(x+6,y+16),(x+8,y+9),(x+8,y+17),(x+3,y+20))
+        line(x+4,y+17,x+8,y+10,'U')
+        line(x+3,y+18,x+7,y+16,'u')
+
+
+def cinder_widow(f):
+    y = -26 + swing(f, 2)
+    for s in (-1, 1):
+        for i in range(4):
+            x = s*(25-i*3)
+            h = -30 + i*6 + swing(f,3,i+s)
+            end = x+s*(3+swing(f,2,i+s))
+            v = -max(0, swing(f,5,i+s+1))
+            polygon('r',(s*5,y+8),(x,h-2),(end,v),(x-s*2,h+4),(s*4,y+13))
+            line(s*5,y+7,x,h-2,'R')
+            line(x,h-2,end,v,'o' if i%2 else 'G')
+            line(x-s,h+3,end-s,v-4,'g')
+            line(x+s,h+4,end,v-6,'O')
+            part(x-2,h-2,'.ORo oFfOR Rfoor .RRr')
+            dot(end,v,'F')
+    part(-11,y-10,'''
+        .......OOOOOOO
+        .....OOFfffffffO
+        ...ROffRRRoooRffo
+        ..RofoRrvvrrvroffO
+        .RofOrvvvrrrvvrROfo
+        .ofoRvrRofFfoRrvROo
+        RoORvRoFfYYYFfRvrRoR
+        ROrrvofYFFFFYYOovrOR
+        RoRvroFFfoooFFFOrvRO
+        RorvRofOrrrRfYFrvrRR
+        .RrvrOFrvVvroFOrrrR
+        .RRrvROovVvofRrvrR
+        ..rrvvROfffoRvvrr
+        ...rrvvROORrvvrr
+    ''')
+    part(-8,y+2,'''
+        p...............p
+        vp...VVVVVV....pV
+        vVpVVpPPpppVVVpVv
+        .vVppVVVVVVVppVv
+        ..viKKKKKKKKKiv
+        .viKRfKKffKKfRKi
+        .viKFFKfYYfKFFKi
+        .viKKKKKFFKKKKKi
+        ..iVppVKKKKVppVi
+        ...iVaUVvvVUaVi
+        ....isUAVVAUsi
+        .....iaUvvUai
+        ......ia..ai
+    ''')
+
+
+def mourner(f):
+    y=-42+swing(f,2)
+    for i in range(7):
+        x=(i-3)*3
+        u=x+swing(f,5,i)-4
+        low=-5+swing(f,3,i)
+        polygon('c',(x,y+17),(x+6,y+20),(u,low),(x-3,y+27))
+        line(x,y+22,u,low,'C')
+        dot(u,low,'J')
+    for s in (-1,1):
+        x=s*19
+        h=y+13+swing(f,4,s)
+        polygon('C',(s*5,y+14),(x,h),(s*11,y+32),(s*4,y+26))
+        line(s*6,y+14,x,h,'J')
+        line(x,h,s*13,y+25,'j')
+        part(x-2,h-4,'J.J.J jAjaj .AjA. .CCj.')
+    part(-10,y,'''
+        J.........J.........J
+        jJ.......jJj.......Jj
+        CjJ...jjjjJjjjj...JjC
+        .CjJjJJAaaAAAJJjjJjC
+        .cCjJAaSSSSSSaaAJjCc
+        .cCjAaSsKKKKKsSaAjCc
+        .cCjasKjjKKKjjKsaJCc
+        .cCjaKjJJKKKJJjKaJCc
+        .cCjaKKJKKKKKJKKajCc
+        .cCjasKKKaaaKKKsajCc
+        .CjjSsaKaKKKaKasaJjC
+        .CjaSsaKaKKKaKasaajC
+        CjJSsdsKaKKKaKssSaJjC
+        CjascdsKKaaaKKsdcsaJC
+        CjaCcudssKKKssducCajC
+        CjC.ccuUuuuuuUucc.CjC
+        jC...cCjjUjUjjCc...Cj
+        j....ccCjJUJjCcc....j
+        ....ccCjJJAJJjCcc
+        ...cCjJJjAAAjJJjCc
+    ''')
+
+
+def hollow_seraph(f):
+    y=-47+swing(f,2)
+    for s in (-1,1):
+        for j in range(7):
+            x=s*(29-j*2)
+            h=y-7+6*j+swing(f,4,j*.2)
+            polygon('v',(s*4,y+12),(x,h),(x-s*2,h+10),(s*5,y+25))
+            polygon('V',(s*5,y+12),(x,h),(x-s*5,h+9))
+            line(s*6,y+15,x,h,'p')
+            line(x-s*3,h+4,x,h,'J')
+            line(x,h+2,x-s,h+8,'i')
+            line(x-s*2,h+3,x-s*5,h+6,'P')
+            line(x-s*6,h+6,s*9,y+16,'v')
+        for j in range(4):
+            x=s*(4+j*3)
+            low=-5+swing(f,3,j)-j*2
+            polygon('v',(s*3,y+19),(x,y+22),(x+s*swing(f,2,j),low))
+            line(x,y+24,x+s*swing(f,2,j),low,'p')
+        for j in range(5):
+            x=s*(10+3*j)
+            h=y+15-j*2+swing(f,2,j*.2)
+            line(x,h,x-2*s,h+5,'V')
+            line(x,h,x+2*s,h+2,'P')
+            dot(x,h,'J')
+        line(4*s,y+18,15*s,y+24,'t')
+        line(15*s,y+24,20*s,y+16,'Y')
+        part(20*s-2,y+13,'.J. JAJ .J.')
+        line(8*s,y+22,4*s,y+33,'T')
+        line(4*s,y+33,0,y+29,'t')
+        dot(4*s,y+33,'Y')
+        line(0,y-5,s*10,y-4,'T')
+        line(s*10,y-4,s*11,y-2,'Y')
+        line(s*11,y-2,0,y,'T')
+    part(-10,y,'''
+        T.........W.........T
+        tT.......TJT.......Tt
+        gTT.....TJJJT.....TTg
+        .tYT...TJWWWJT...TYt
+        .gTYTTTTTJJJTTTTTYTg
+        ..gtYTaaATJTAaaTYtg
+        ...gaAaaAATAAaaAag
+        ...gsSssJJJJJssSsg
+        ...gsKKKKKKKKKKKsg
+        ....sKJJJKKKJJJKs
+        ....sKKJKKKKKJKKs
+        ....saKKKjJjKKKas
+        ....satagKKKgatas
+        ....VsatTTTTTtasV
+        .pppVVsaATYTAasVVppp
+        .PTTTTTTajJjaTTTTTTP
+        .pVgTTTajJWJjaTTTgVp
+        ..VpVgajJWWWJjagVpV
+        ...VvgaajJWJjaagvV
+        ...vVvgaaJJJaagvVv
+        ....vVvgaajaagvVv
+        .....vVvgaYagvVv
+        ......vVvTJTvVv
+    ''')
+    part(-4,y+23,'''
+        VgtTJTtgV
+        .VgaJagV
+        ..vTJTv
+        ...tTt
+        ....J
+    ''')
+
+
 def save_png(path, rgb):
     def chunk(name, data):
         return pack('>I', len(data)) + name + data + pack('>I', crc32(name + data))
@@ -1190,7 +1774,9 @@ def save_png(path, rgb):
 
 def sheet():
     rows = [lambda f: knight(f, 0), lambda f: knight(f, 1), lambda f: knight(f, 2),
-            skeleton, bat, shade, brute, mage, boss, wolf, spider, eye, golem, lich]
+            skeleton, bat, shade, brute, mage, boss, wolf, spider, eye, golem, lich,
+            sniper, necromancer, chain_warden, rotting_corpse, shield_knight, soul_weaver,
+            iron_tusk, cinder_widow, mourner, hollow_seraph]
     image = [['.'] * 384 for _ in range(64*len(rows))]
     for row, draw in enumerate(rows):
         for frame in range(6):

@@ -3,7 +3,7 @@ window.BossArt = (() => {
   'use strict';
   const TAU = Math.PI*2;
   const rows = {10:0, 11:4, 5:8};
-  const colors = {10:'#5affbb', 11:'#ff952e', 5:'#ff274b'};
+  const colors = {10:'#5affbb', 11:'#ff952e', 5:'#ff274b',22:'#77e5ff'};
   const {sin,cos,round} = Math;
   const unit = t => Math.min(1,Math.max(0,t));
   let flash;
@@ -137,6 +137,19 @@ window.BossArt = (() => {
     const f=Math.floor(t*(rage?12:8))%6;
     enter(c,e);
     shadow(c,44,k===11?50:37);
+    if(k===22) {
+      const rise=unit(1-e.intro/1.6);
+      const hue=rage?'#fd88ef':color;
+      glow(c,0,0,e.cast>0||e.guard>0?88:62,hue);
+      ring(c,0,-12,38+4*sin(t*3),1,hue);
+      sigil(c,t*1.3,46+7*sin(t*4),hue);
+      c.globalAlpha=rise;
+      c.translate(0,round((1-rise)*40));
+      c.scale(1.8,1.8);
+      drawActor(23,f,0,0,1,1,e.flash>0.07||e.guard>0&&f%2);
+      c.restore();
+      return;
+    }
     if(e.intro>0) {
       entrance(c,k,t,unit(1-e.intro/1.6),f);
       c.restore();
@@ -176,7 +189,13 @@ window.BossArt = (() => {
     const row=rows[k]+2, f=Math.floor(t*12)%6;
     const burst=unit((p-0.24)/0.76);
     enter(c,e);
-    if(p<0.24) {
+    if(k===22) {
+      c.save();
+      c.globalAlpha=1-burst;
+      c.scale(1.8,1.8);
+      drawActor(23,f,0,-burst*22,1,1,p>0.15);
+      c.restore();
+    } else if(p<0.24) {
       c.translate(round(3*sin(p*130)),0);
       sprite(c,row,f,p*3.8);
     } else {

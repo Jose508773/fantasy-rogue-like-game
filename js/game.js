@@ -12,6 +12,20 @@ const storage={
 };
 let muted=storage.get('mute')==='true';
 const scores={standard:Number(storage.get('bestStandard'))||0, quick:Number(storage.get('best'))||0};
+function loadProfile() {
+  let saved;
+  try { saved=JSON.parse(storage.get('profile')); } catch { /* Recover from invalid data. */ }
+  const souls=Number.isSafeInteger(saved?.souls)&&saved.souls>0?saved.souls:0;
+  const starters=[0,...[1,2,3].filter(id=>Array.isArray(saved?.starters)&&saved.starters.includes(id))];
+  return {souls,starters,equipped:starters.includes(saved?.equipped)?saved.equipped:0};
+}
+const profile=loadProfile();
+function equipStarter(id) {
+  if(run||!profile.starters.includes(id)) return;
+  profile.equipped=id;
+  storage.set('profile',JSON.stringify(profile));
+  cursor=armoryOrder.indexOf(id);
+}
 AudioFX.mute(muted);
 
 function sizeScreen() {
@@ -35,6 +49,8 @@ async function toggleFull() {
 }
 function record() {
   if(!run) return;
+  run.settle(profile);
+  storage.set('profile',JSON.stringify(profile));
   const mode=run.quick?'quick':'standard';
   if(run.time>scores[mode]) {
     scores[mode]=Math.floor(run.time);
@@ -48,11 +64,14 @@ function openMenu(next,focus=0) {
   scene.hidden=!!run;
   field.hidden=!run;
   AudioFX.music(view==='play'||view==='draft'||view==='reward');
-  if(view==='dead'||view==='won') record();
+  if(view==='dead'||view==='won'||view==='retired') record();
   paint();
 }
 function startRun(mode='standard') {
   run=new Run(AudioFX.play,Math.random,mode); run.view={w:field.width,h:field.height};
+  run.items[0]=0;
+  run.items[profile.equipped]=1;
+  run.sites=World.sites?.()||[];
   for(const site of World.caches()) run.drop(site,13);
   held.clear();
   AudioFX.restart(); AudioFX.play('start');
@@ -85,14 +104,18 @@ function chooseEvent(index) {
   if(now-menuSince>=0.2 && NightEvents.choose(run,index)) openMenu('play');
 }
 function back() {
-  if(view==='guide') openMenu(run?'pause':'title',run?1:3);
+  if(view==='damage'||view==='foes') openMenu(run.state);
+  else if(view==='site'||view==='atlas') openMenu('play');
+  else if(view==='guide') openMenu(run?'pause':'title',run?1:3);
+  else if(view==='enemies') openMenu('guide',1);
+  else if(view==='minibosses') openMenu('enemies',1);
   else if(view==='armory') openMenu(run?'pause':'title',2);
   else if(view==='event') chooseEvent(run.event.choices.length-1);
   else if(view==='reward') acceptReward();
   else if(view==='won'&&run.kingChest) claimKingChest();
   else if(view==='play') openMenu('pause');
   else if(view==='pause'||view==='confirm') openMenu('play');
-  else if(view==='dead'||view==='won') goHome();
+  else if(view==='dead'||view==='won'||view==='retired') goHome();
 }
 function motion() {
   if(stick && (stick.dx||stick.dy)) return [stick.dx,stick.dy];
@@ -106,13 +129,18 @@ function paint() {
   if(view==='play') drawHud();
   if(view==='title') title();
   if(view==='guide') guide();
+  if(view==='enemies') bestiary();
+  if(view==='minibosses') miniGuide();
   if(view==='armory') armory();
   if(view==='draft') drawDraft();
   if(view==='reward') drawReward();
   if(view==='event') drawEvent();
   if(view==='pause') pauseMenu();
   if(view==='confirm') confirmEnd();
-  if(view==='dead'||view==='won') finish();
+  if(view==='site') Landmarks.dialog();
+  if(view==='atlas') Landmarks.atlas();
+  if(view==='damage'||view==='foes') Results.details();
+  if(view==='dead'||view==='won'||view==='retired') finish();
 }
 function activate(b) {
   if(!b) return;
@@ -122,15 +150,19 @@ function activate(b) {
 function key(e) {
   if(e.altKey||e.ctrlKey||e.metaKey) return;
   const code=e.code;
+  if(code==='Tab'&&view!=='play'&&view!=='atlas') return;
   const directions={ArrowLeft:-1,ArrowRight:1,ArrowUp:-1,ArrowDown:1,KeyA:-1,KeyD:1,KeyW:-1,KeyS:1};
-  if(!directions[code] && !['Space','Escape','Enter','KeyM','KeyF','KeyP','KeyR','Digit1','Digit2','Digit3'].includes(code)) return;
+  if(!directions[code] && !['Space','Escape','Enter','KeyM','KeyF','KeyP','KeyR','KeyE','Tab','Digit1','Digit2','Digit3'].includes(code)) return;
   e.preventDefault();
   if(e.repeat) return;
   held.add(code); AudioFX.unlock();
   if(code==='KeyM') return toggleMute();
   if(code==='KeyF') return toggleFull();
   if(code==='Escape'||code==='KeyP') return back();
+  if(code==='Tab'&&view==='atlas') return back();
   if(view==='play') {
+    if(run.state==='play'&&code==='Tab') return openMenu('atlas');
+    if(run.state==='play'&&code==='KeyE') return Landmarks.visit();
     if(code==='Space') run.dash(...motion());
     return;
   }
@@ -144,7 +176,7 @@ function key(e) {
   if(directions[code] && list.length) {
     const sign=directions[code];
     if(view==='armory' && ['ArrowDown','ArrowUp','KeyW','KeyS'].includes(code)) {
-      if(cursor===16) cursor=sign>0?0:lastGear%8+8;
+      if(cursor>=16) cursor=sign>0?0:lastGear%8+8;
       else if(cursor+sign*8<0||cursor+sign*8>=16) cursor=16;
       else cursor+=sign*8;
     } else cursor=(cursor+sign+list.length)%list.length;

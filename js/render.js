@@ -1,6 +1,6 @@
 'use strict';
 
-const heights=[34,34,34,25,17,29,37,31,55,22,17,26,40,53];
+const heights=[34,34,34,25,17,29,37,31,55,22,17,26,40,53,30,36,35,25,33,35,37,36,42,54];
 let vignette=null,hitSheet=null;
 function drawActor(row,frame,x,y,face=1,scale=1,flash=false) {
   gfx.save();
@@ -52,19 +52,26 @@ function drawFoe(e,t) {
   shadow(e.x,e.y+h,e.r+3);
   const anim=Math.floor((t*(e.kind===1?14:9)+e.phase)%6);
   drawActor(e.row,anim,e.x,e.y,e.face,scale,e.flash>0.065 || e.wind>0&&Math.floor(t*16)%2);
+  if(e.raised || e.kind>=Threats.sniper&&!e.mini) DangerArt.details(e,t);
+  if(e.bell&&run.trial===e.bell) diamond(gfx,e.x,e.y-h-6,3,gold);
   if(e.slow>0) for(let k=0;k<4;k++) {
     const a=t*4+k*1.57;
     diamond(gfx,e.x+11*Math.cos(a),e.y+5+4*Math.sin(a),1,'#97eafe');
   }
   if(e.elite) {
-    const x=e.x,y=e.y-h;
+    const x=e.x,y=e.y-h,color=e.mini?.color||(e.hunter?'#81ffff':e.captain?'#ff883f':gold);
+    if(e.mini) {
+      const name=e.cast>0?e.mini.spell:e.mini.name;
+      cut(gfx,x-measure(name)/2-4,y-27,measure(name)+8,13,3,'#090815e6');
+      label(gfx,name,x,y-24,color);
+    }
     for(let d=-1;d<=1;d++) {
-      line(gfx,x+d*5,y-9,x+d*3,y-5,gold);
+      line(gfx,x+d*5,y-9,x+d*3,y-5,color);
       diamond(gfx,x+d*5,y-10,1,cream);
     }
-    box(gfx,x-4,y-6,9,2,'#ffb536');
+    box(gfx,x-4,y-6,9,2,color);
     box(gfx,x-16,y-2,32,4,ink);
-    box(gfx,x-15,y-1,30*e.hp/e.max,2,'#ff4a40');
+    box(gfx,x-15,y-1,30*e.hp/e.max,2,e.hunter?color:'#ff4a40');
   }
 }
 function drawHero(p,t) {
@@ -85,6 +92,7 @@ function drawHero(p,t) {
   }
 }
 function drawMissile(s) {
+  if(s.lane) { DangerArt.missile(s); return; }
   const hostile=s.type===2;
   gfx.save(); gfx.translate(Math.round(s.x),Math.round(s.y)); gfx.rotate(s.a);
   if(hostile) {
@@ -167,10 +175,14 @@ function warningMark(mark,progress,color) {
   gfx.restore();
 }
 function danger(r) {
+  DangerArt.warnings(r);
+  for(const e of r.enemies) if(e.hp>0&&e.mini&&e.cast>0) {
+    for(const mark of e.marks) warningMark(mark,1-e.cast/e.castTime,e.mini.color);
+  }
   if(r.boss?.cast>0) {
     const b=r.boss;
     for(const mark of b.marks)
-      warningMark(mark,1-b.cast/b.castTime,b.phase===3?'#ff2b52':b.kind===10?'#ff5cf5':'#ff6d39');
+      warningMark(mark,1-b.cast/b.castTime,b.phase===3?'#ff2b52':b.kind===22?'#91ebff':b.kind===10?'#ff5cf5':'#ff6d39');
   }
   for(const m of r.meteors) {
     const f=m.remaining/m.duration;
@@ -186,7 +198,10 @@ function drawField(r) {
   const top=Math.round(p.y-h/2+r.shake*Math.cos(t*312));
   World.draw(gfx,l,top,w,h,t);
   gfx.save(); gfx.translate(-l,-top);
+  DangerArt.landscape(r,l,top,w,h);
   Atmosphere.floor(gfx,r,l,top,w,h);
+  Landmarks.draw(r,l,top,w,h);
+  DangerArt.floor(r);
   for(const e of r.enemies) if(e.wind>0 && e.hp>0) chargeWarning(e);
   for(const d of r.drops) {
     if(!r.dying && d.x>l-24 && d.x<l+w+24 && d.y>top-24 && d.y<top+h+24) drawLoot(d,t);
@@ -306,8 +321,18 @@ function drawHud() {
   tool('pause',W-23,24,back,28);
   const mapW=compact?66:87,mapH=compact?46:61;
   Atmosphere.map(ctx,r,W-mapW-11,44,mapW,mapH);
+  const mapX=W-mapW/2-11;
+  cut(ctx,mapX-30,45+mapH,60,14,3,'#080614cf');
+  label(ctx,touch?'MAP':'MAP / TAB',mapX,48+mapH,gold);
+  if(r.state==='play') addButton('atlas',W-mapW-11,44,mapW,mapH+15,()=>openMenu('atlas'),false);
   cut(ctx,11,53,61,19,4,'#0a0818dc');
   icon(ctx,17,22,62,14); label(ctx,r.gold,34,59,gold,1,'left');
+  if(!r.quick && r.terrain!=='graveyard' && !r.crowns) {
+    const [name,color]=r.ring?['DARKNESS','#d3b3ff']:r.terrain==='fire'?
+      ['INFERNO','#ffad65']:['BLIGHT','#ef9cff'];
+    cut(ctx,11,74,61,16,4,'#0a0818dc');
+    label(ctx,name,41,79,color);
+  }
   const leader=r.boss;
   if(leader) {
     const y=compact?67:60;
@@ -329,16 +354,25 @@ function drawHud() {
     cut(ctx,cx-89,49,178,26,5,'#080815de');
     label(ctx,spec.name.toUpperCase()+' DEFEATED',cx,56,cream,1,'center',2);
     box(ctx,cx-78,68,Math.round(156*r.dying.age/Bosses.deathDuration),2,spec.color);
+  } else if(r.trial) {
+    const t=r.trial,bell=t.site.type==='bell';
+    const text=(bell?'BELL HORDE':'CHAPEL VIGIL')+'   '+Math.ceil(t.remaining)+'s';
+    const hint=bell?'Slay marked foes  '+t.kills+' / 35':t.away?
+      'Return in '+Math.ceil(4-t.away)+'s':'Stay inside the circle';
+    cut(ctx,cx-84,49,168,32,5,'#110b1ee6');
+    label(ctx,text,cx,55,gold);
+    label(ctx,hint,cx,68,t.away?'#ff9482':pale);
   } else if(r.event) {
     const ev=r.event;
     const text=ev.title.toUpperCase()+'   '+Math.ceil(ev.remaining)+'s';
-    const subtitle=ev.type==='siege'?'Invaders slain   '+ev.kills+' / '+ev.goal:ev.description;
+    const subtitle=ev.type==='hunt'?'Hunters '+ev.kills+'/3   No healing':
+      ev.type==='siege'?'Invaders slain   '+ev.kills+' / '+ev.goal:ev.description;
     const mw=Math.min(W-167,Math.max(measure(text)+20,measure(subtitle)+16));
     cut(ctx,cx-mw/2,49,mw,32,5,'#110b1ee6');
     label(ctx,text,cx,55,ev.type==='blood'?'#ff8387':gold);
     label(ctx,subtitle,cx,68,pale);
   }
-  if(r.bannerTime>0 && !leader && !r.event && !r.dying) {
+  if(r.bannerTime>0 && !leader && !r.event && !r.dying && !r.trial) {
     ctx.globalAlpha=clamp(r.bannerTime*2,0,1);
     const w=measure(r.banner,1,2)+22;
     cut(ctx,cx-w/2,53,w,25,6,'#0c0718df');
@@ -358,16 +392,22 @@ function drawHud() {
     if(r.evolved[id]) jewel(ctx,x,y+10,2);
     else for(let rank=0;rank<5;rank++)box(ctx,x-9+rank*4,y+9,3,2,rank<r.items[id]?gold:'#4b3e4d');
   });
-  if(!touch&&r.time<7 && !compact && r.level===1) {
+  if(!touch&&r.time<7 && !compact && r.level===1&&!r.targetSite) {
     cut(ctx,10,H-35,90,20,3,'#100e1ec9');
     label(ctx,'WASD  Move',55,H-29,pale,1);
   } else {
-    const target=r.drops.reduce((nearest,d)=>d.id===13&&(!nearest||distance2(p,d)<distance2(p,nearest))?d:nearest,null);
+    const target=r.targetSite||r.drops.reduce((nearest,d)=>d.id===13&&(!nearest||distance2(p,d)<distance2(p,nearest))?d:nearest,null);
     if(target) {
       const cy=compact?H-68:y;
       const angle=angleTo(p,target);
       cut(ctx,10,cy-13,75,26,4,'#0a0818d9');
-      icon(ctx,target.boss?34:13,23,cy,18);
+      if(target.type) {
+        const {color,name}=Expedition.sites[target.type];
+        diamond(ctx,23,cy,6,color);
+        diamond(ctx,23,cy,3,ink);
+        cut(ctx,10,cy-29,measure(name)+10,15,3,'#0a0818d9');
+        label(ctx,name,15,cy-25,color,1,'left');
+      } else icon(ctx,target.boss?34:13,23,cy,18);
       label(ctx,Math.ceil(Math.sqrt(distance2(p,target))/8)+'m',36,cy-3,gold,1,'left');
       ctx.save(); ctx.translate(72,cy); ctx.rotate(angle);
       for(let i=0;i<7;i++) {
@@ -384,7 +424,9 @@ function drawHud() {
   plate(x-34,dy-18,68,36,ready,true);
   label(ctx,ready?'DASH':Math.max(0,p.recovery).toFixed(1)+'s',x,dy-10,cream,1,'center',2);
   if(!touch) label(ctx,'SPACE',x,dy+2,pale);
-  else meter(x-23,dy+3,46,7,1-p.recovery/(dashCooldown*r.haste),[cream,gold]);
+  else meter(x-23,dy+3,46,7,1-p.recovery/r.dashTime,[cream,gold]);
+  if(r.legendary[NightEvents.huntRelic]) ChestArt.legend(ctx,NightEvents.huntRelic,x+28,dy-16);
+  Landmarks.prompt(r);
   if(stick) {
     ctx.globalAlpha=0.6;
     diamond(ctx,stick.x,stick.y,30,'#080615');

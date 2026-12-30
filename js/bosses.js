@@ -4,6 +4,8 @@
 const Bosses=(()=>{
   const tau=Math.PI*2;
   const list={
+    22:{name:'Hollow Seraph',color:'#8eeaff',radius:27,
+      item:'Eclipse shard',detail:'Gain 10% critical chance.'},
     10:{name:'Grave Lich',color:'#aaffbb',hp:[2250,4200],radius:24,
       item:'Veil of souls',detail:'Block a hit every 24 seconds.',icon:28},
     11:{name:'Ash Wyrm',color:'#ff984d',hp:[6400,13200],radius:30,
@@ -28,16 +30,24 @@ const Bosses=(()=>{
   function spawn(r,kind) {
     const spec=list[kind],p=r.player;
     const side=p.face>0?1:-1;
-    const b=r.spawn(kind,p.x+side*Math.min(144,r.view.w*0.29),p.y-45);
-    b.max=b.hp=spec.hp[r.quick?0:1]*(kind===5?1+r.crowns*0.67:1);
+    let x=p.x+side*Math.min(144,r.view.w*0.29),y=p.y-45;
+    if(r.ring) {
+      // Enter on the opposite side of the light, even at the very edge.
+      x=r.ring.x+(p.x>r.ring.x?-1:1)*92;
+      y=r.ring.y+(p.y>r.ring.y?-1:1)*55;
+    }
+    const b=r.spawn(kind,x,y);
+    b.max=b.hp=kind===22?Math.round(1800+10*r.level**1.95):
+      spec.hp[r.quick?0:1]*(kind===5?1+r.crowns*0.67:1);
     b.r=spec.radius;
     b.major=true;
-    b.face=-side; b.intro=1.6; b.next=0.52;
+    b.face=x>p.x?-1:1; b.intro=1.6; b.next=0.52;
     b.phase=1; b.step=0; b.cast=0; b.marks=[]; b.guard=0;
     b.damage=kind===5?26:kind===11?20:16;
     r.boss=b;
     r.sound('boss');
     r.shots=r.shots.filter(s=>s.type!==2);
+    r.pull=null;
     r.player.inv=Math.max(r.player.inv,1.6);
     r.nextRush=Math.max(r.nextRush,r.time+10);
     r.nextElite=Math.max(r.nextElite,r.time+15);
@@ -74,7 +84,29 @@ const Bosses=(()=>{
       const start=arc===tau?b.step*0.37:a-arc/2;
       for(let i=0;i<count;i++) marks.push({x,y,angle:start+i*arc/(arc===tau?count:count-1),speed});
     };
-    if(b.kind===10) {
+    if(b.kind===22) {
+      const pattern=(step+level-1)%3;
+      if(pattern===0) {
+        b.spell='Fallen stars';
+        circle(p.x,p.y,29);
+        for(let i=0;i<5;i++) {
+          const theta=a+i*tau/5;
+          circle(p.x+83*Math.cos(theta),p.y+83*Math.sin(theta),21+level*2);
+        }
+      } else if(pattern===1) {
+        b.spell='Wing blades';
+        for(let i=-1;i<=1;i++) {
+          const angle=a+i*0.46;
+          lane(angle,252,11);
+        }
+        if(level>1) fan(8+level*2,tau,78);
+      } else {
+        b.spell='Black halo';
+        circle(x,y,76);
+        fan(11+level*3,tau,98);
+        if(rage) circle(p.x,p.y,32);
+      }
+    } else if(b.kind===10) {
       if(step===1) {
         b.spell='Soul volley';
         fan(7+level*3,tau,78+level*8);
@@ -132,13 +164,14 @@ const Bosses=(()=>{
   function release(r,b) {
     const enraged=b.phase===3;
     const damage=Math.round(b.damage*(enraged?1.28:1));
+    const cause=list[b.kind].name+' / '+b.spell;
     for(const m of b.marks) {
       if(m.speed) {
-        r.projectile(b,m.angle,m.speed,2,Math.round(damage*0.69));
+        r.projectile(b,m.angle,m.speed,2,Math.round(damage*0.69)).cause=cause;
       } else if(b.spell==='Royal charge') {
         b.charge=0.49;
       } else {
-        if(inside(m,r.player)) r.hurt(damage);
+        if(inside(m,r.player)) r.hurt(damage,null,cause);
         if(m.radius) r.effect(b.kind===10?2:1,m,m.radius/42);
         else {
           for(let j=0;j<=m.length;j+=25)

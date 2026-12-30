@@ -6,12 +6,14 @@ Fight through a moonlit graveyard as a knight with a cursed blade. Choose **Stan
 
 ## Play
 
-Download the repository with **Code → Download ZIP**, extract the folder and open **index.html** in a modern browser. The game runs offline with the included assets. It saves separate best times for each mode and your mute setting locally when browser storage is available.
+Download the repository with **Code → Download ZIP**, extract the folder and open **index.html** in a modern browser. The game runs offline with the included assets. It saves separate best times, sound preferences, souls, starter unlocks and your equipped weapon locally when browser storage is available.
 
 | Action | Keyboard | Mouse or touch |
 | --- | --- | --- |
 | Move | WASD or arrow keys | Drag anywhere on the field |
 | Dash | Space | Press Dash |
+| Track a landmark | Tab, arrows and Enter | Tap the minimap and choose a site |
+| Visit a landmark | E | Tap the nearby landmark prompt |
 | Choose an upgrade | 1, 2, 3 or arrows and Enter | Select a card |
 | Choose a run, trade or reward | Arrows and Enter | Select a button |
 | Reroll upgrades | R | Select Reroll |
@@ -23,14 +25,83 @@ Weapons attack automatically. Dash in your direction of travel to slip through e
 
 ## Build a loadout
 
-- Blue, green and purple crystals grant 1, 3 and 7 experience. A glowing magnet gathers loose crystals and potions heal 25 HP.
+- Blue, green and purple crystals grant 1, 3 and 7 experience. A glowing magnet gathers loose crystals. Potions heal 18 HP and can drop at most once every 12 seconds. In Standard, the gap grows to 20 seconds at 05:00 and 30 seconds at 10:00.
+- Bloodstone adds 24 maximum HP and heals 24 HP per rank. Blood cleaver can drain 1 HP every two seconds. The merchant still offers a 60 HP draught for 8 gold.
 - Upgrade ten weapons and six relics through five ranks each. Choose gear on level-up or find one of the four gold road chests for a free choice. You have three rerolls per run.
-- Defeat a crowned warden or major boss to earn a red **boss chest**. Each grants one random upgrade to gear you already own. Major bosses also grant a unique legendary relic. Follow the chest compass to collect your reward. Open the King's chest on the victory screen.
+- Defeat a miniboss or major boss to earn a red **boss chest**. Each grants one random upgrade to gear you already own. Major bosses also grant a unique legendary relic. Follow the chest compass to collect your reward. Open the King's chest on the victory screen.
 - Watch the minimap for red enemy dots, boss skulls, gold and red chests, and the green treasure goblin. Dark areas are unexplored. Torches, glowing spells and golden critical hits light up the battlefield.
+
+## Explore the graveyard
+
+Both modes have five optional landmarks and three hidden monuments. Open the map with **Tab** or tap the minimap. Select a known site to replace the chest compass with a waypoint. Select it again to clear it. Visit with **E** or tap its prompt. You can leave without committing. Successful interactions are once per run. Timed challenges may be unavailable near a major encounter.
+
+| From the starting seal | Site | Challenge and reward |
+| --- | --- | --- |
+| North | Abandoned chapel | Defend the circle for 20 seconds. Leaving pauses progress and four seconds outside breaks the vigil. You can retry. The blessing restores up to 30 HP and adds 10% damage reduction. |
+| West | Cursed crypt | Defeat the guardian and open its red chest for **Gravesilver**, a rare relic that shortens attack cooldowns by 12%. |
+| South | Ancient forge | Choose a weapon you own for one free rank. Rank five weapons gain 15% mastery damage instead. |
+| East | Forgotten bell tower | Ring the bell to summon 60 marked invaders in five waves. Kill 35 in 30 seconds for a boss chest. |
+| Northeast | Blood altar | Sacrifice 20 maximum HP for 25% more damage. Current health cannot exceed the new limit. |
+
+Look for uncharted ruins beyond the roads. Approaching a hidden monument reveals it on the map. Light three different runes in the same run to summon the **Hollow Seraph**. Dodge Fallen stars, Wing blades and Black halo. Its chest holds the **Eclipse shard**, which adds 10 percentage points to critical chance. Defeating the Seraph lets you continue your journey to the King.
+
+### Minibosses
+
+The crypt and roaming miniboss encounters rotate through three enemies, starting with a random one. See their sprites and counters under **How to Play → Enemies → Minibosses**.
+
+- **Iron Tusk** charges straight through the marked lane. Step aside when it locks.
+- **Cinder Widow** lays three explosive nests along your direction of travel. Turn away before they burst.
+- **Mourning Siren** fires seven bolts in a fan. Move between the warning lines or dash through.
+
+## Results and starting weapons
+
+Victory, defeat and ending a run from the pause menu show a report. Choose **Weapons** for damage by weapon, including delayed hits and evolved attacks. Gold names indicate evolutions. Weapon totals exclude overkill and damage from the environment or reflected hits. The highest critical hit uses the combat number shown on screen. Damage taken counts HP lost in combat. HP restored includes revivals. Choose **Bosses** to see names and kill counts.
+
+Earn one soul per 25 kills, 5 per miniboss, 10 per successful chapel or bell challenge, 25 per scheduled boss and 50 for the Seraph. Souls are banked at results. Continuing in Endless only banks additional earnings at the next result.
+
+In the title screen **Armory**, select a starting weapon and choose **Equip starter**. Each starts at rank one in place of the default Duskblade.
+
+| Starter | How to unlock |
+| --- | --- |
+| Frost lance | Earn 50 souls across runs |
+| Cinder orb | Claim Gravesilver from the crypt guardian |
+| Soul reaper | Defeat the Hollow Seraph |
+
+## The Standard journey
+
+| Time | What changes |
+| --- | --- |
+| 00:00–02:00 | Face one specialist among the opening skeletons and bats. Follow the four roads to find chests and gather crystals. |
+| 02:00 | The first random event begins. Watch for a Blood Moon, Treasure Goblin, Undead Siege or Meteor Storm. |
+| 03:00 | An elite Chain Warden leads a hunting party with a sniper, shield bearers and wolves. |
+| 04:00 | The Grave Lich rises. |
+| 05:00–08:00 | The graveyard turns violet. Blight erupts underfoot and along your path. Change direction before the rings fill. |
+| 09:00 | The Ash Wyrm arrives. |
+| 10:00–12:00 | Elite captains flank incoming hordes. Follow the gaps in the burning ground or dash through. Captains drop crystals and gold. |
+| 13:00 | Accept or decline **The Pale Hunt**. Defeat the three cyan-marked hunters within 45 seconds while healing is sealed. Their chest grants **Nightstep**, which shortens dash cooldown by 40%. |
+| 14:00 | Darkness closes around your current position. The violet circle on the field and minimap marks the shrinking arena. |
+| 15:00 | The Spire King enters the arena. Defeat him to lift the darkness and unlock Endless Mode. |
+
+Quick Play uses the same enemies on a faster schedule. It keeps its five-minute boss route, with no chapter hazards, Pale Hunt or shrinking arena.
+
+## Enemies and counters
+
+Open **How to Play → Enemies** to see the six new foes in game.
+
+Both modes start with one of these six in the opening group of 13. The first is usually a Rotting Corpse or Grave Sniper. The next specialist can arrive after 40 seconds in Standard or 20 seconds in Quick Play, provided the first one has fallen. As the night goes on, more can fight together and the other four types become more common. In the final quarter, they lead 80% of regular specialist groups on average.
+
+| Enemy | How to fight it |
+| --- | --- |
+| Grave Sniper | The red lane predicts your movement. Sidestep after it locks. Other enemies cannot stop the bolt. |
+| Necromancer | Follow the green threads and kill the caster to stop a resurrection. Raised foes cannot drop loot or rise a second time. |
+| Chain Warden | Move out of the amber lane. If the hook lands, dash to break the chain. |
+| Rotting Corpse | Leave the green circle when it dies. The initial blast leaves a pool of poison. |
+| Shield Knight | Flank the blue arc while the knight turns. Returning projectiles can hit its back. |
+| Soul Weaver | The dotted pink link becomes a damaging beam. Dash across or kill the caster or either linked enemy. |
 
 ## Boss encounters
 
-Standard runs introduce elite wardens at 03:00, random events around 05:00 and massed hordes at 10:00. Bosses change attacks at 65% health and enrage below 30%. Dodge the marked circles and lanes before they flash. Combat pauses briefly during each boss's death animation and resumes automatically after the first two fights.
+Bosses change attacks at 65% health and enrage below 30%. Dodge the marked circles and lanes before they flash. Combat pauses briefly during each boss's death animation and resumes automatically after the first two fights.
 
 | Boss | Standard | Quick Play | Attacks | Legendary reward |
 | --- | --- | --- | --- | --- |
@@ -66,7 +137,7 @@ Reach **rank five** with a weapon and carry its partner relic at **any rank**. Y
 | Moon disc | Lodestar | Eclipse | A pair of returning discs detonate |
 | Sun bell | Sands of time | Dawn choir | Three expanding holy waves repel enemies |
 
-If no pair is ready, the chest adds one rank to a random owned item below rank five. If every equipped item is maxed, it adds 15% mastery damage to a random owned weapon. Regular level-ups and road chests heal you once all 16 items reach rank five.
+If no pair is ready, the chest adds one rank to a random owned item below rank five. If every equipped item is maxed, it adds 15% mastery damage to a random owned weapon. Regular level-ups and road chests restore 18 HP once all 16 items reach rank five.
 
 ## Development
 
@@ -77,6 +148,10 @@ For a portable copy, run `python tools/build.py`. This creates `Duskspire.html` 
 | File | Contents |
 | --- | --- |
 | [js/run.js](js/run.js) | Combat, enemy waves, gear, drops and progression |
+| [js/expedition.js](js/expedition.js) and [js/landmarks.js](js/landmarks.js) | Optional challenges, minibosses, landmarks, map and interactions |
+| [js/results.js](js/results.js) | Run summary, weapon damage and boss breakdown |
+| [js/threats.js](js/threats.js) and [js/journey.js](js/journey.js) | Specialist attacks, hunting parties, ground hazards and the shrinking arena |
+| [js/danger-art.js](js/danger-art.js) | Terrain changes, enemy warnings, hooked chains, beams and the arena boundary |
 | [js/bosses.js](js/bosses.js) and [js/events.js](js/events.js) | Encounter timing, attack patterns, legendary relics and random events |
 | [js/boss-art.js](js/boss-art.js) and [js/chests.js](js/chests.js) | Boss animations, chest reveals and relic sprites |
 | [js/atmosphere.js](js/atmosphere.js) | Lighting, weather, fallen enemies, equipment and minimap |
@@ -98,7 +173,7 @@ node --test
 
 | Sheet | Grid | Contents |
 | --- | --- | --- |
-| [actors.png](assets/actors.png) | 6 × 14 at 64 × 64 px | Knight idle, run and slash, skeleton, bat, shade, brute, mage, king, wolf, spider, eye, golem and lich. Feet anchored at (32, 60). |
+| [actors.png](assets/actors.png) | 6 × 24 at 64 × 64 px | Knight idle, run and slash, skeleton, bat, shade, brute, mage, king, wolf, spider, eye, golem, lich, sniper, necromancer, chain warden, rotting corpse, shield knight, soul weaver, Iron Tusk, Cinder Widow, Mourning Siren and Hollow Seraph. Feet anchored at (32, 60). |
 | [bosses.png](assets/bosses.png) | 6 × 15 at 160 × 128 px | Grave Lich, Ash Wyrm and Spire King each have idle, casting, enraged and enraged casting rows. The last three rows contain the goblin, merchant and shrine. |
 | [effects.png](assets/effects.png) | 8 × 11 at 96 × 96 px | Sword arc, blast, magic hit, mist, lightning, level-up, smoke, blood, holy wave, axe slam and ice nova. Lightning lands at (48, 76). Other effects use the center. |
 | [icons.png](assets/icons.png) | 35 × 1 at 24 × 24 px | Equipment, treasure, crystals, interface symbols, evolutions and the boss chest. |

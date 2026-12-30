@@ -618,7 +618,7 @@ window.World = (() => {
         fire(dx+43*d,dy+18);
       }
     } else {
-      obj('monument',dx,dy);
+      if(cx!==1||cy!==0) obj('monument',dx,dy);
       for (const d of [-1,1]) {
         obj('banner',dx+100*d,dy-30);
         obj('fence',dx+131*d,dy-30);
@@ -675,11 +675,15 @@ window.World = (() => {
     }
   }
 
-  function caches() {
-    return [[0,-1,0],[0,1,30],[-1,0,8],[1,0,22]].map(([col,row,offset])=>{
+  function sites() {
+    return [['chapel',0,-1],['crypt',-1,0],['forge',0,1],['bell',1,0],['altar',1,-1],
+      ['stone',-1,-1],['stone',-1,1],['stone',1,1]].map(([type,col,row])=>{
       const {x,y}=district(col,row).landmark;
-      return {x,y:y+offset};
+      return {type,x,y:y+30,found:type!=='stone',used:false};
     });
   }
-  return {init,draw,caches,visibleDistricts};
+  function caches() {
+    return sites().slice(0,4).map(({x,y})=>({x:x+(x>0?-68:68),y:y+8}));
+  }
+  return {init,draw,caches,sites,visibleDistricts};
 })();

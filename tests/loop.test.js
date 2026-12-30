@@ -40,7 +40,9 @@ for(const mode of ['standard','quick']) {
     game.startRun(mode);
     const r = read('run');
     r.enemies.length = 0;
-    r.nextEvent = r.nextRush = r.nextElite = r.spawnDelay = Infinity;
+    r.nextEvent = r.nextRush = r.nextElite = r.nextBand = r.spawnDelay = Infinity;
+    // Either crystal roll (3 or 7 XP) must open the level-up after the chest.
+    r.xp = 2;
     r.time = r.schedule[0][0];
     tick(2);
     const boss = r.boss;
@@ -97,4 +99,35 @@ test('a merchant menu stops combat and leaving resumes the same run', async () =
   tick(10);
   assert.equal(read('view'), 'play');
   assert.ok(r.time > time);
+});
+
+test('Escape skips the Pale Hunt and its prompt cannot interrupt the closing arena',async()=>{
+  const {game,read,tick,key}=await gameLoop();
+  game.startRun();
+  const r=read('run');
+  r.enemies=[];
+  r.schedule=[];
+  r.nextEvent=r.nextRush=r.nextElite=r.nextBand=r.spawnDelay=Infinity;
+  r.time=779.99;
+  tick(30);
+  assert.equal(read('view'),'event');
+  assert.equal(r.event.type,'hunt');
+  const time=r.time;
+  tick(60);
+  assert.equal(r.time,time);
+  key('Escape');
+  tick(45);
+  assert.equal(read('view'),'play');
+  assert.equal(r.event,null);
+  assert.equal(r.enemies.length,0);
+  r.time=839.99;
+  tick(60);
+  assert.ok(r.ring.radius<330);
+  key('KeyP');
+  const radius=r.ring.radius;
+  tick(60);
+  assert.equal(r.ring.radius,radius);
+  key('KeyP');
+  tick(10);
+  assert.ok(r.ring.radius<radius);
 });
