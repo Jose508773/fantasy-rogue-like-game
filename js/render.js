@@ -237,15 +237,7 @@ function drawField(r) {
     for(let i of [-1,1]) diamond(gfx,p.x+i*14,p.y-10+Math.sin(t*5)*4,2,'#ff8830');
   }
   if(r.legendary[5]) ChestArt.legend(gfx,5,p.x,p.y-22);
-  for(const b of r.pending) {
-    if(b.weapon===null) continue;
-    const y=b.y-Math.round(84*(b.wait/b.delay)**2);
-    diamond(gfx,b.x,b.y,8,'#ff9d4355');
-    line(gfx,b.x-6,b.y,b.x+6,b.y,gold);
-    line(gfx,b.x,b.y-6,b.x,b.y+6,gold);
-    box(gfx,b.x-4,y-17,8,22,gradient(gfx,y-17,22,'#ee932400','#ffe98499'));
-    icon(gfx,b.weapon,b.x,y-8,29);
-  }
+  for(const b of r.pending) WeaponArt.drop(b);
   WeaponArt.blades(r);
   for(const f of r.fx) if(!behindHero(f)) drawEffect(f);
   danger(r);

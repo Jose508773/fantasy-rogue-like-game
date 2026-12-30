@@ -316,12 +316,111 @@ def brambles(f, snare=False):
     return s
 
 
+def falling(f, maul=False):
+    s = Sprite()
+    t = f/11
+    aura, core = ('36cdff', 'cdffff') if maul else ('ff7f18', 'fff68c')
+    s.glow(64,70,58,tint(aura,0.38+0.47*t))
+    for i in range(13):
+        x = 64+32*sin(i*17)
+        y = 62+13*cos(i*7)-((19*i+f*6)%34)
+        s.stroke((x,y),(x,y-11-20*t),2,tint(aura,0.6))
+        s.stroke((x,y),(x,y-8),1,tint(core))
+    for dx, r, col in [(0,7,'171327'), (0,5,'a95729'), (-2,2,'ffcf59')]:
+        s.stroke((64+dx,18),(64+dx,94),r,tint(col),r)
+    for y in range(18,58,8):
+        s.stroke((59,y+3),(69,y-1),2,tint('39223a'),2)
+    s.dot(64,14,8,tint('462033'))
+    s.dot(64,14,5,tint(core))
+    # Two polished crescent edges, or a solid block with brass corner straps.
+    for x in range(-39,40):
+        u = abs(x)
+        if maul:
+            h = 19+4*(26<u<37)-max(0, u-36)
+            mid = 75
+        else:
+            h = 9+max(0,u-14)**1.25*0.52 if u<=32 else 24-0.36*(u-32)**2
+            mid = 74
+        for j in range(-int(h)-2,int(h)+3):
+            d = min(h-abs(j),39-u)
+            if maul:
+                col = '142044' if j>7 else '255499' if j>-11 else '488ace'
+                if 27<=u<=35:
+                    col = 'b15219' if j>7 else 'eda22d' if j>-11 else 'ffe790'
+            else:
+                col = '263756' if u<24 else '8baece' if u<30 else 'e9ffff'
+                if 23<=u<=25:
+                    col = 'ffbb42'
+            if d<0 or u==39:
+                col = '140e22'
+            elif d<=3:
+                col = 'fff7bd' if j<0 else core
+            elif abs(x+0.55*j+42-t*84)<4:
+                col = 'ffffff'
+            s.put(64+x,mid+j,tint(col))
+    for r,col in [(18,'311632'),(15,'ffbb48'),(12,'101534')]:
+        for dy in range(-r,r+1):
+            w = r-abs(dy)//2
+            s.stroke((64-w,75+dy),(64+w,75+dy),0,tint(col))
+    s.glow(64,75,24,tint(aura,0.84))
+    for side in (-1,1):
+        s.stroke((64,65),(64+7*side,74),2,tint(core),2)
+        s.stroke((64+7*side,74),(64,81),2,tint(core),2)
+    s.stroke((64,75),(64,91),2,tint(core),1)
+    s.spark(33+round(t*62),57,6,tint(core))
+    return s
+
+
+def fracture(f, maul=False, echo=False):
+    s = Sprite()
+    t = f/11
+    fade = min(1,1.7*(1.02-t))
+    hot, core = ('209dff','9fffff') if maul else ('ff6317','ffea79')
+    spread = 1-(1-t)**4
+    radius = 8+46*spread
+    s.glow(64,64,50,tint(hot,fade*0.82))
+    for i in range(10):
+        a = i*tau/10+0.11+echo*0.28
+        prev = (64,64)
+        for j in range(1,6):
+            b = a+0.16*sin(i*5+j*9)
+            end = point(b, radius*j/5)
+            if not echo:
+                s.stroke(prev,end,7-j,tint('0e0d20',fade),5-j)
+                s.stroke(prev,end,3-0.48*j,tint(hot,fade),2-0.4*j)
+                s.stroke(prev,end,1,tint(core,fade*(1-t)))
+            prev = end
+        # Ballistic chips lift off, tumble and settle back onto the ground.
+        r = 8+(29+18*cos(i*4))*spread
+        x,y = point(a,r)
+        y -= 100*t*(1-t)
+        tip = point(a+7*t,9,(x,y))
+        s.stroke((x,y),tip,4,tint('151431',fade))
+        s.stroke((x-1,y-2),tip,2,tint('7688b5',fade))
+        s.stroke((x-2,y-3),tip,1,tint(core,fade))
+    for i in range(230):
+        a = i*tau/230
+        d = (7+47*(1-(1-t)**2)) if echo else radius
+        x,y = point(a,d+1.7*sin(a*9))
+        s.dot(x,y,2,tint(hot,(1-t)**2))
+        if i%23<17:
+            s.put(x,y,tint(core,fade))
+        if echo and i%10==0:
+            s.stroke((x,y),point(a,d-15),3,tint(core,fade))
+    if f<5:
+        s.glow(64,64,40-5*f,tint(core))
+        s.spark(64,64,26-4*f,tint('fffce4'))
+    return s
+
+
 CLIPS = (
     slash, lambda f: slash(f, True),
     scythe, lambda f: scythe(f, 1), lambda f: scythe(f, 2), soul_cut,
     storm, lambda f: storm(f, True), chain_flash,
     miasma, lambda f: miasma(f, True),
     briar, lambda f: briar(f, True), brambles, lambda f: brambles(f, True),
+    falling, lambda f: falling(f, True),
+    fracture, lambda f: fracture(f, True), lambda f: fracture(f, True, True),
 )
 
 

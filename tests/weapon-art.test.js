@@ -114,3 +114,21 @@ test('Briar impacts scatter leaves and only piercing volleys leave a thorn snare
     assert.equal(r.enemies[0].slow>0,evo);
   }
 });
+
+test('Rune Axe and Titan Maul land at their original marks before any aftershocks',()=>{
+  for(const evo of [false,true]) {
+    const r=scene(13,evo);
+    r.enemies[0].x=120;
+    r.advanceBlasts(0.25);
+    assert.equal(r.fx.length,0);
+    r.advanceBlasts(0.02);
+    assert.equal(r.fx[0].art,evo?'crater':'split');
+    assert.equal(r.fx[0].x,55);
+    r.advanceBlasts(0.18);
+    assert.equal(r.fx.filter(f=>f.art).length,evo?2:1);
+    r.advanceBlasts(0.25);
+    const shocks=r.fx.filter(f=>f.art==='aftershock');
+    assert.deepEqual(shocks.map(f=>f.radius),evo?[68,68]:[]);
+    assert.equal(r.pending.length,0);
+  }
+});

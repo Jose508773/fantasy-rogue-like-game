@@ -18,6 +18,11 @@ const WeaponArt=(()=>{
     thorn:{row:12,light:'#26ff80'},
     leaves:{row:13,light:'#93e636'},
     snare:{row:14,light:'#8cef67'},
+    axe:{row:15,light:'#ffb059'},
+    maul:{row:16,light:'#48c5ff'},
+    split:{row:17,light:'#ff922d',ground:true},
+    crater:{row:18,light:'#27e4ff',ground:true},
+    aftershock:{row:19,light:'#47d6ff',ground:true},
   };
 
   // Sprites have 10 pixels of headroom for light, sparks and flying debris.
@@ -58,6 +63,18 @@ const WeaponArt=(()=>{
     draw(s.evolved?'thorn':'briar',Math.floor(s.age*24)%12,s.x,s.y,s.evolved?34:30,s.a);
   }
 
+  function drop(b) {
+    if(b.visual!=='split'&&b.visual!=='crater') return;
+    const t=1-b.wait/b.delay, maul=b.visual==='crater';
+    const color=maul?'#7affff':'#ffdb6c', d=18-11*t;
+    for(const side of [-1,1]) {
+      line(gfx,b.x-d,b.y,b.x,b.y+side*d*0.65,color);
+      line(gfx,b.x+d,b.y,b.x,b.y+side*d*0.65,color);
+    }
+    const y=b.y-8-84*(1-t*t);
+    draw(maul?'maul':'axe',Math.floor(t*12),b.x,y,maul?35:30,(maul?-0.45:1.35)*(1-t));
+  }
+
   function impact(f) {
     const frame=Math.min(11,Math.floor(f.age*12/f.duration));
     if(f.art==='chain') {
@@ -68,5 +85,5 @@ const WeaponArt=(()=>{
     draw(f.art,frame,f.x,f.y,f.radius,f.angle);
   }
 
-  return {clips,impact,blades,arrow};
+  return {clips,impact,blades,arrow,drop};
 })();

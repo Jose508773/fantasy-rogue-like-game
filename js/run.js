@@ -651,15 +651,15 @@ class Run {
       if(e.hp>0 && distance2(e,at)<(radius+e.r)**2) this.hit(e,damage,force,true,at,weapon);
     }
   }
-  delayBlast(at,delay,radius,damage,visual,force=0,weapon=null,credit=null) {
-    this.pending.push({x:at.x,y:at.y,delay,wait:delay,radius,damage,visual,force,weapon,credit});
+  delayBlast(at,delay,radius,damage,visual,force=0,weapon=null) {
+    this.pending.push({x:at.x,y:at.y,delay,wait:delay,radius,damage,visual,force,weapon});
   }
   advanceBlasts(dt) {
     for(const b of this.pending) {
       b.wait-=dt;
       if(b.wait>0) continue;
-      this.blast(b,b.radius,b.damage,b.visual,b.force,b.credit);
-      if(b.credit===13) this.sound('boom');
+      this.blast(b,b.radius,b.damage,b.visual,b.force,b.weapon);
+      if(b.weapon===13) this.sound('boom');
     }
     this.pending=this.pending.filter(b=>b.wait>0);
   }
@@ -756,7 +756,7 @@ class Run {
         const radius=57+n*9;
         if(best>(radius+target.r)**2) continue;
         this.blast(p,radius,damage(8+n*5),evo?'plague':'blight',0,id);
-        if(evo) for(let j=1;j<=3;j++) this.delayBlast(p,0.4*j,83,damage(15),'plague',0,null,id);
+        if(evo) for(let j=1;j<=3;j++) this.delayBlast(p,0.4*j,83,damage(15),'plague',0,id);
         this.cool[id]=1.19-n*0.068; this.sound('pulse');
       } else if(id===12) {
         const count=evo?7:n+1;
@@ -770,8 +770,8 @@ class Run {
         if(evo) marks.push(this.enemies.find(e=>e.hp>0&&distance2(e,target)>70**2&&distance2(p,e)<260**2)||target);
         marks.forEach((mark,i)=>{
           const delay=0.26+i*0.18;
-          this.delayBlast(mark,delay,29+n*5,damage(32+n*14),9,118,gearIcon(id,evo),id);
-          if(evo) this.delayBlast(mark,delay+0.25,68,damage(42),9,64,null,id);
+          this.delayBlast(mark,delay,29+n*5,damage(32+n*14),evo?'crater':'split',118,id);
+          if(evo) this.delayBlast(mark,delay+0.25,68,damage(42),'aftershock',64,id);
         });
         this.cool[id]=2.2-n*0.145;
       } else if(id===14) {
@@ -781,7 +781,7 @@ class Run {
         const radius=66+n*8;
         if(best>(radius+target.r)**2) continue;
         this.blast(p,radius,damage(13+n*7),8,200,id);
-        if(evo) for(let i=1;i<=2;i++) this.delayBlast(p,0.37*i,radius+17*i,damage(41),8,92,null,id);
+        if(evo) for(let i=1;i<=2;i++) this.delayBlast(p,0.37*i,radius+17*i,damage(41),8,92,id);
         this.cool[id]=2.85-n*0.15; this.sound('pulse');
       }
       this.cool[id]*=attackDelay;
