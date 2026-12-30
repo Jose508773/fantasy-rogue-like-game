@@ -8,7 +8,7 @@ and shrine. Additional rows articulate the spells and sword swing.
 from math import sin, cos, tau
 from pathlib import Path
 
-from actors import COLORS, pixels, dot, line, polygon, part, swing, save_png, goblin
+from actors import COLORS, pixels, dot, line, polygon, part, swing, save_png, goblin, hollow_seraph
 
 
 COLORS.update({
@@ -669,6 +669,15 @@ def shrine(f, cast, rage):
         dot((j%2*2-1)*(8+j), -((j+f)%6)*3, 'mM'[j%2])
 
 
+def seraph(f, cast, rage):
+    spread = (0.83,0.34,-0.25,-0.42,-0.15,0)[f] if cast<0 else cast
+    hollow_seraph(f,spread+0.16*sin(f*tau/6))
+    pose = list(pixels.items())
+    pixels.clear()
+    for (x,y),color in pose:
+        dot(x,y+27,color)
+
+
 def sheet():
     rows = [(model, cast, rage) for model in (lich, wyrm, king)
             for rage in (False, True) for cast in (False, True)]
@@ -677,6 +686,7 @@ def sheet():
     for actor in (lich,wyrm,king):
         rows.extend((actor,None,rage) for rage in (False,True))
     rows.extend((king,-1,rage) for rage in (False,True))
+    rows.extend((seraph,cast,False) for cast in (0,None,1,-1))
     atlas = [['.'] * 960 for _ in range(128*len(rows))]
     for row, (model, cast, rage) in enumerate(rows):
         for f in range(6):

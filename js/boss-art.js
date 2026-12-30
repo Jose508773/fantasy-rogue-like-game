@@ -390,6 +390,137 @@ window.BossArt = (() => {
     c.restore();
   }
 
+  function feather(c,x,y,a,size,color) {
+    const dx=cos(a),dy=sin(a);
+    for(let j=0;j<size;j++) {
+      const span=sin(Math.PI*j/size)*size*0.21;
+      const u=x+j*dx,v=y+j*dy;
+      line(c,u,v,u+dy*span,v-dx*span,color);
+      line(c,u,v,u-dy*span,v+dx*span,'#a27ff7');
+      pixel(c,u,v,1,1,'#fffee6');
+    }
+  }
+
+  function seraph(c,e,t,f,color,power,hit) {
+    const rise=unit(1-e.intro/1.6);
+    const release=e.strike>0;
+    sigil(c,t*1.3,46+7*sin(t*4),color);
+    c.globalAlpha=rise;
+    const y=(1-rise)*43+5*cos(3*t)-11*power;
+    c.translate(0,round(y));
+    glow(c,0,0,e.cast>0||e.guard>0?88:62,color);
+    const radius=39+4*sin(t*3)+10*power;
+    const black=e.cast>0&&e.spell==='Black halo';
+    if(black) {
+      for(let j=-50;j<=50;j++) {
+        const w=round(power*Math.sqrt(2500-j*j));
+        pixel(c,-w,j-9,2*w,1,'#090218d9');
+      }
+    }
+    ring(c,0,-9,radius,1,black?'#ff94eb':color);
+    for(let i=0;i<10;i++) {
+      const a=t*0.83+TAU*i/10;
+      feather(c,cos(a)*radius,sin(a)*radius-9,a+Math.PI*0.38,10+5*power,color);
+    }
+    c.save();
+    c.scale(1.8,1.8);
+    const lift=unit(power*1.85);
+    const row=release?26:lift>=1?25:e.cast>0?24:23;
+    const frame=release?Math.floor(6*(1-e.strike/0.35)):row===24?Math.floor(lift*6):f;
+    sprite(c,row,frame,hit||((e.guard>0&&f%2)?0.46:0));
+    c.restore();
+    if(e.cast<=0) return;
+    if(e.spell==='Fallen stars') {
+      for(let i=-2;i<=2;i++) {
+        const x=i*22,y=-69+i*i*5+5*cos(9*t+i);
+        star(c,x,y,4+7*power,'#fff0b2');
+        line(c,x,y+3,x,y+13*power,color);
+      }
+    } else if(black) {
+      ring(c,0,2,20*power,1,'#ffe3ff');
+      glow(c,0,2,18,'#bc22ef');
+      star(c,0,2,8,'#ffdeff');
+    } else {
+      for(const side of [-1,1]) {
+        for(let j=0;j<4;j++) {
+          const a=-1+j*0.43,d=46+power*21;
+          feather(c,side*cos(a)*d,sin(a)*d,side===1?a:Math.PI-a,17,color);
+        }
+      }
+    }
+  }
+
+  function starlight(c,b,u) {
+    for(const m of b.trace) {
+      if(m.speed) continue;
+      c.save();c.translate(m.x,m.y);
+      if(m.radius) {
+        const r=m.radius;
+        ring(c,0,0,r,1,'#a4ffff');
+        if(b.spell==='Black halo') {
+          glow(c,0,0,r,'#6810e3');
+          ring(c,0,0,r*(1-u),1,'#fb7fff');
+          for(let i=0;i<12;i++) {
+            const a=i*TAU/12+u*2;
+            feather(c,r*cos(a),r*sin(a),a+2.5,22,'#ee9fff');
+          }
+        } else {
+          const h=round(110*(1-u));
+          pixel(c,-4,-h,8,h,'#81ffff88');
+          pixel(c,-1,-h,2,h,'#fff7c2');
+          glow(c,0,0,r*1.5,'#92daff');
+          star(c,0,0,17*(1-u),'#fffed1');
+        }
+      } else {
+        c.rotate(m.angle);
+        pixel(c,0,-m.width,m.length,2*m.width,'#6f42dd77');
+        pixel(c,0,-1,m.length,3,'#affcff');
+        for(let x=20;x<m.length-10;x+=30) {
+          feather(c,x,0,Math.PI-0.5,18,'#96fdff');
+          feather(c,x+12,0,Math.PI+0.5,18,'#96fdff');
+        }
+      }
+      c.restore();
+    }
+  }
+
+  function eclipse(c,p,burst,f) {
+    // Split the halo and let the two wings tumble independently into the eclipse.
+    const r=44*sin(p*Math.PI);
+    c.globalAlpha=unit(3*(1-p));
+    glow(c,0,-6,r*2.6,'#a12ffd');
+    for(let j=-round(r);j<=round(r);j++) {
+      const w=round(Math.sqrt(Math.max(0,r*r-j*j)));
+      pixel(c,-w,j-6,w*2,1,'#100628');
+    }
+    ring(c,0,-6,r,1,'#fff5b6');
+    if(p<0.24) {
+      c.save();c.scale(1.8,1.8);sprite(c,25,f,p*3.6);c.restore();
+    } else {
+      for(const side of [-1,1]) {
+        c.save();
+        c.translate(side*72*burst,69*burst*burst-27*sin(burst*Math.PI));
+        c.rotate(side*burst*2.65);
+        c.scale(1.8,1.8);
+        c.globalAlpha*=1-burst;
+        c.drawImage(assets.bosses,160*f+(side>0?80:0),25*128,80,128,
+          side>0?0:-80,-64,80,128);
+        c.restore();
+      }
+    }
+    for(let i=0;i<24;i++) {
+      const a=i*2.4+burst*2,d=42+burst*(42+40*sin(i*5));
+      feather(c,d*cos(a),d*sin(a)+burst*burst*49,a+burst*5,13,'#70fafa');
+    }
+    for(let i=0;i<8;i++) {
+      const a=i*TAU/8,d=burst*78;
+      const x=d*cos(a),y=-48+d*sin(a)+66*burst*burst;
+      line(c,x,y,x+11*cos(6*burst+a),y+7*sin(6*burst+a),'#ffce66',3);
+      star(c,x,y,3,'#fff7ac');
+    }
+    star(c,0,-6,29*Math.max(0,1-6*Math.abs(p-0.78)),'#fffeed');
+  }
+
   function draw(c,e,t) {
     const k=e.kind, rage=e.phase===3 || e.hp<e.max*0.3;
     const color=k===10 && rage?'#f187ff':colors[k];
@@ -402,20 +533,13 @@ window.BossArt = (() => {
       if(k===10) seals(c,e,u);
       if(k===11) inferno(c,e,u);
       if(k===5) crimson(c,e,u);
+      if(k===22) starlight(c,e,u);
       c.restore();
     }
     enter(c,e);
     shadow(c,44,k===11?50:37);
     if(k===22) {
-      const rise=unit(1-e.intro/1.6);
-      const hue=rage?'#fd88ef':color;
-      glow(c,0,0,e.cast>0||e.guard>0?88:62,hue);
-      ring(c,0,-12,38+4*sin(t*3),1,hue);
-      sigil(c,t*1.3,46+7*sin(t*4),hue);
-      c.globalAlpha=rise;
-      c.translate(0,round((1-rise)*40));
-      c.scale(1.8,1.8);
-      drawActor(23,f,0,0,1,1,e.flash>0.07||e.guard>0&&f%2);
+      seraph(c,e,t,f,rage?'#fd88ef':color,power,hit);
       c.restore();
       return;
     }
@@ -443,16 +567,16 @@ window.BossArt = (() => {
   // is deterministic even while the simulation clock is frozen.
   function death(c,e,t,progress) {
     const k=e.kind, p=unit(progress), color=colors[k];
-    const row=rows[k]+2, f=Math.floor(t*12)%6;
+    const f=Math.floor(t*12)%6;
     const burst=unit((p-0.24)/0.76);
     enter(c,e);
     if(k===22) {
-      c.save();
-      c.globalAlpha=1-burst;
-      c.scale(1.8,1.8);
-      drawActor(23,f,0,-burst*22,1,1,p>0.15);
+      eclipse(c,p,burst,f);
       c.restore();
-    } else if(p<0.24) {
+      return;
+    }
+    const row=rows[k]+2;
+    if(p<0.24) {
       c.translate(round(3*sin(p*130)),0);
       sprite(c,row,f,p*3.8);
     } else {

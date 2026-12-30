@@ -1723,12 +1723,12 @@ def mourner(f, strike=0):
     ''')
 
 
-def hollow_seraph(f):
+def hollow_seraph(f, spread=0):
     y=-47+swing(f,2)
     for s in (-1,1):
         for j in range(7):
-            x=s*(29-j*2)
-            h=y-7+6*j+swing(f,4,j*.2)
+            x=s*(29-j*2+round(spread*(8+j)))
+            h=y-7+6*j+swing(f,4,j*.2)-round(spread*(7-j))
             polygon('v',(s*4,y+12),(x,h),(x-s*2,h+10),(s*5,y+25))
             polygon('V',(s*5,y+12),(x,h),(x-s*5,h+9))
             line(s*6,y+15,x,h,'p')
@@ -1747,9 +1747,11 @@ def hollow_seraph(f):
             line(x,h,x-2*s,h+5,'V')
             line(x,h,x+2*s,h+2,'P')
             dot(x,h,'J')
+        hand_x = (20+round(spread*6))*s
+        hand_y = y+16-round(10*spread)
         line(4*s,y+18,15*s,y+24,'t')
-        line(15*s,y+24,20*s,y+16,'Y')
-        part(20*s-2,y+13,'.J. JAJ .J.')
+        line(15*s,y+24,hand_x,hand_y,'Y')
+        part(hand_x-2,hand_y-3,'.J. JAJ .J.')
         line(8*s,y+22,4*s,y+33,'T')
         line(4*s,y+33,0,y+29,'t')
         dot(4*s,y+33,'Y')

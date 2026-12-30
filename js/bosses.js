@@ -174,14 +174,8 @@ const Bosses=(()=>{
         r.projectile(b,m.angle,m.speed,2,Math.round(damage*0.69)).cause=cause;
       } else if(b.spell==='Royal charge') {
         b.charge=0.49;
-      } else {
-        if(inside(m,r.player)) r.hurt(damage,null,cause);
-        if(b.kind!==22) continue;
-        if(m.radius) r.effect(1,m,m.radius/42);
-        else {
-          for(let j=0;j<=m.length;j+=25)
-            r.effect(7,{x:m.x+j*Math.cos(m.angle),y:m.y+j*Math.sin(m.angle)},0.65);
-        }
+      } else if(inside(m,r.player)) {
+        r.hurt(damage,null,cause);
       }
     }
     if(b.spell==='Grave pact') {
