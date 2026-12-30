@@ -4,7 +4,7 @@ import math
 import random
 from functools import lru_cache
 
-from effects import OUT, Sprite, png, polar, rgba
+from effects import OUT, Sprite, png, polar, prism, rgba
 
 
 CENTER = (64, 64)
@@ -130,9 +130,84 @@ def hellstorm(f):
     return s
 
 
+def winter_crown(f):
+    s = Sprite()
+    front, frost = growth(f)
+    radius = 43*front
+    t = math.tau*f/16
+    wave = f%8/8
+    # Cracked lake ice. A blue wave travels through the seams on each tick.
+    for x, y, d, a, seam in plates(43, 172):
+        edge = radius-d+0.8*math.cos(12*a)
+        pulse = max(0, 1-abs(d-wave*43)/8)
+        if edge > 0:
+            blue = 0.5+0.5*math.sin(a*6+0.07*d-t)
+            s.put(x, y, rgba('132e87', 161))
+            s.put(x, y, rgba('11deff', round((20+52*blue+67*pulse)*frost)))
+            if seam < 2.6:
+                s.put(x, y, rgba('97f9ff', round((1-seam/2.6)*(68+130*pulse))))
+        if abs(edge) < 7:
+            s.put(x, y, rgba('159bff', round(176*(1-abs(edge)/7)**2)))
+        if abs(edge) < 1.35:
+            s.put(x, y, rgba('52daff', 192))
+        if abs(edge) < 0.7 and math.cos(4*a-t) > -0.42:
+            s.put(x, y, rgba('efffff', 226))
+
+    # Six crystal veins grow out from the impact, splitting into smaller arms.
+    vein = rgba('54ceff', 189)
+    for i in range(6):
+        a = math.tau*i/6-math.pi/2
+        end = radius*0.77
+        s.stroke(CENTER, polar(a, end, CENTER), 1.6, rgba('28a3ff', 100), 0.6)
+        s.stroke(CENTER, polar(a, end, CENTER), 0, rgba('c8ffff', 167))
+        for j in (0.3, 0.58):
+            start = polar(a, end*j, CENTER)
+            for side in (-1, 1):
+                tip = polar(a+side*0.86, end*0.27, start)
+                s.stroke(start, tip, 1.2, vein)
+                s.stroke(start, tip, 0, rgba('dbffff', 191))
+        for side in (-1, 1):
+            s.stroke(polar(a, end*0.19, CENTER), polar(a+side*math.pi/6, end*0.44, CENTER), 0, vein)
+        s.dot(*polar(a, end, CENTER), 1, rgba('bdffff', 204))
+        s.glow(*polar(a, wave*radius, CENTER), 9, rgba('87faff', 110))
+    s.spark(*CENTER, 3, rgba('efffff'))
+
+    # Stagger the crystal clusters and keep the center clear for combat.
+    for i in range(8):
+        a = (i+0.5)*math.tau/8
+        x, y = polar(a, radius*0.83, CENTER)
+        phase = t+2.4*i
+        grow = min(1, max(0, (f-1-i%3)/4))
+        length = (14, 8, 11, 15, 10, 21, 16, 12)[i]*grow*frost
+        if length < 1:
+            continue
+        s.glow(x, y, 10, rgba('00baff', 207))
+        for lean in (-1, 1, 0):
+            root = (x+lean*3, y)
+            angle = math.cos(a)*0.45+0.58*lean-math.pi/2
+            tip = polar(angle, length*(0.53 if lean else 1), root)
+            prism(s, root, tip, (2.7 if lean else 4.4)*frost, (phase/math.tau)%1)
+            if not lean and math.sin(phase) > 0.72:
+                s.spark(*tip, 3, rgba('dbffff'))
+    rng = random.Random(252)
+    for i in range(26):
+        a = rng.uniform(0, math.tau)
+        u = (rng.random()+f/16)%1
+        x, y = polar(a, radius*rng.uniform(0.22, 1), CENTER)
+        x += 4*math.sin(t+i)
+        y -= u*18
+        if 0.35 < u < 0.65 and i%2:
+            s.spark(x, y, 2, rgba('dcffff'))
+        else:
+            s.put(x, y, rgba('a9faff', round(246*math.sin(u*math.pi))))
+    if f >= 3:
+        beacons(s, 43, f)
+    return s
+
+
 def field_sheet():
     sheet = Sprite()
-    spells = (hellstorm,)
+    spells = (hellstorm, winter_crown)
     for index, spell in enumerate(spells):
         for f in range(FRAMES):
             sheet.stamp(spell(f), f%8*SIZE, (index*4+f//8)*SIZE, SIZE)

@@ -153,43 +153,22 @@ const DangerArt=(()=>{
     gfx.restore();
   }
 
-  function friendly(f,t) {
-    const ice=f.weapon===1,d=f.radius;
-    gfx.save();
-    gfx.translate(Math.round(f.x),Math.round(f.y));
-    if(!ice) {
-      // 8 frames of impact, two 16-frame cycles, then 8 frames of decay.
-      // Read the live timer so the pulse stays aligned with damage ticks.
-      const tick=Math.min(47,Math.floor((3-f.remaining)*16+1e-7));
-      const frame=tick>=24?tick-16:tick;
-      gfx.globalAlpha=Math.min(0.92,2*f.remaining);
-      gfx.drawImage(assets.fields,128*(frame%8),128*Math.floor(frame/8),128,128,-64,-64,128,128);
-      gfx.restore();
-      return;
-    }
-    gfx.globalAlpha=Math.min(0.84,f.remaining*2);
-    gfx.beginPath();gfx.arc(0,0,d,0,TAU);
-    gfx.fillStyle=ice?'#42c5ff38':'#ff501c36';gfx.fill();
-    gfx.strokeStyle=ice?'#9efaff':'#ffc363';gfx.lineWidth=1;gfx.stroke();
-    for(let i=0;i<12;i++) {
-      const a=i*TAU/12;
-      const x=d*Math.cos(a),y=d*Math.sin(a);
-      if(i%3===0) {
-        diamond(gfx,x,y,3,'#31223a');
-        diamond(gfx,x,y,2,'#75ffdb');
-      }
-      const u=x*0.81,v=y*0.81;
-      if(ice) {
-        const h=6+3*Math.sin(i+t*4);
-        line(gfx,u-2,v,u,v-h,'#deffff');
-        line(gfx,u+1,v,u,v-h,'#52b5ff');
-        diamond(gfx,u*0.61,v*0.61,1,'#9affff');
-      } else flame(u,v,t,6+i%4);
-    }
-    gfx.restore();
+  function friendly(f) {
+    // 8 frames of impact, two 16-frame cycles, then 8 frames of decay.
+    // Read the live timer so the pulse stays aligned with damage ticks.
+    const tick=Math.min(47,Math.floor((3-f.remaining)*16+1e-7));
+    const frame=tick>=24?tick-16:tick;
+    const row=(f.weapon===1?4:0)+Math.floor(frame/8);
+    gfx.globalAlpha=Math.min(0.92,2*f.remaining);
+    gfx.drawImage(assets.fields,128*(frame%8),128*row,128,128,
+      Math.round(f.x)-64,Math.round(f.y)-64,128,128);
   }
   function floor(r) {
-    for(const f of r.fields) friendly(f,r.time);
+    if(r.fields.length) {
+      gfx.save();
+      for(const f of r.fields) friendly(f);
+      gfx.restore();
+    }
     if(r.ring) ring(r.ring,r.time);
     for(const z of r.zones) ground(z,r.time);
   }

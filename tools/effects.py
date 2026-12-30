@@ -1238,36 +1238,90 @@ def axe_slam(f):
     return sprite
 
 
+def prism(s, root, tip, width, shine=0, opacity=1):
+    """Shade the facets of an ice shard along its own axis at any angle."""
+    length = math.dist(root, tip)
+    if length < 1:
+        return
+    dx, dy = (tip[0]-root[0])/length, (tip[1]-root[1])/length
+    pad = math.ceil(width)
+    alpha = round(opacity*255)
+    for y in range(round(min(root[1], tip[1]))-pad, round(max(root[1], tip[1]))+pad+1):
+        for x in range(round(min(root[0], tip[0]))-pad, round(max(root[0], tip[0]))+pad+1):
+            u, v = x-root[0], y-root[1]
+            t = (u*dx+v*dy)/length
+            if not 0 <= t < 1:
+                continue
+            w = width*min(0.32+t*1.95, 1, (1-t)*2.05)
+            side = (v*dx-u*dy)/w
+            if abs(side) > 1:
+                continue
+            if t < 0.32-0.18*side:
+                color = '1743aa' if side > -0.12 else '246cef'
+            elif t > 0.56+0.24*side:
+                color = 'c5ffff' if side < -0.12 else '5deaff'
+            else:
+                color = '358aff' if side > -0.12 else '58dbff'
+            if side > 0.72:
+                color = '283fbc'
+            if side < -0.74 or abs(side+0.12)*w < 0.45 or abs(t+0.2*side-shine) < 0.045:
+                color = 'f5ffff'
+            s.put(x, y, rgba(color, alpha))
+    s.put(*tip, rgba('edffff', alpha))
+
+
 def ice_nova(f):
-    sprite = Sprite()
-    tip = (8, 17, 28, 36, 40, 42, 43, 44)[f]
-    root = (0, 1, 4, 9, 17, 24, 33, 39)[f]
-    power = (0.62, 0.89, 1, 1, 0.85, 0.6, 0.36, 0.12)[f]
-    # Six long faceted ice crystals with shorter shards between them.
-    for i in range(12):
-        a = math.pi * i / 6 - math.pi / 2
-        size = 1 if i % 2 == 0 else 0.74
-        x, y = polar(a, tip * size)
-        sprite.glow(x, y, 10, rgba("17c7ff", round(166 * power)))
-        for j in range(root, tip + 1):
-            t = (j - root) / (tip - root)
-            width = round(5 * (1 - abs(0.4 - t) / (0.4 if t < 0.4 else 0.6)) * power * size)
-            at = polar(a, j * size)
-            for k in range(-width, width + 1):
-                point = polar(a + math.pi / 2, k, at)
-                color = ("f6ffff" if k == -width else "79fcff" if k <= 0
-                         else "2da8ff" if k < width else "335bd0")
-                sprite.put(*point, rgba(color, round(255 * power)))
-        if power > 0.4 and i % 2 == 0:
-            sprite.spark(x, y, round(3 * power), rgba("dcffff"))
+    s = Sprite()
+    outer = (12, 23, 31, 37, 40, 43, 45, 46)[f]
+    inner = (0, 1, 4, 8, 15, 24, 33, 39)[f]
+    power = (0.86, 1, 1, 0.92, 0.82, 0.58, 0.36, 0.14)[f]
+    s.glow(48, 48, outer+4, rgba('0c8bff', round(222*power)))
+    # A frost shock wave reaches the edge just before the shards.
+    for i in range(340):
+        a = math.tau*i/340
+        r = min(46, outer+4)+math.sin(a*12+f)
+        if math.cos(a*9-f*0.32) > -0.55:
+            s.put(*polar(a, r), rgba('98fcff', round(229*power)))
+    for i in range(18):
+        a = math.tau*i/18-math.pi/2
+        size = (1, 0.71, 0.56)[i%3]
+        tip = polar(a, outer*size)
+        s.glow(*tip, 10*size, rgba('17c7ff', round(172*power)))
+        prism(s, polar(a, inner*size), tip, 5.6*power*size, f*0.21, power)
+        if i%3 == 0 and f < 6:
+            s.spark(*tip, round(4*power), rgba('eaffff'))
     if f < 4:
-        sprite.spark(48, 48, (8, 12, 8, 4)[f], rgba("dcffff"))
-    particles(sprite, f, 6, 30, rgba("90f4ff"), 46)
-    return sprite
+        s.spark(48, 48, (10, 17, 12, 6)[f], rgba('ecffff'))
+    rng = random.Random(961)
+    for _ in range(24):
+        a = rng.uniform(0, math.tau)
+        d = outer*rng.uniform(0.72, 1.06)
+        point = polar(a, d)
+        prism(s, point, polar(a+math.sin(f*0.5+a), 5*power, point), 1.65, 0.5, power)
+    return s
+
+
+def frost_lance(f):
+    s = Sprite()
+    t = f*math.tau/8
+    s.glow(46, 48, 21, rgba('00baff', 198))
+    for side in (-1, 1):
+        for i in range(39):
+            v = i/39
+            y = 48+side*(5+math.sin(v*9-t)*3)
+            s.dot(44-i, y, 1.5, rgba('229cff', round(135*(1-v))))
+            s.put(44-i, y, rgba('9fffff', round(246*(1-v))))
+        prism(s, (46, 48), (29, 48+side*9), 2.6, 1-f/8)
+    prism(s, (30, 48), (66, 48), 6.4, f/8)
+    s.spark(39+f*3, 45, 3, rgba('d8ffff'))
+    for i in range(14):
+        u = (i*0.41+f/8)%1
+        s.put(44-u*36, 48+10*math.sin(i*2+t), rgba('d7ffff', round(246*(1-u))))
+    return s
 
 
 EFFECTS = (slash, explosion, arcane_hit, poison, lightning, level_up,
-           death, blood, holy_wave, axe_slam, ice_nova, fireball)
+           death, blood, holy_wave, axe_slam, ice_nova, fireball, frost_lance)
 
 
 def effect_sheet():
