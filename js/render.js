@@ -125,7 +125,13 @@ function drawMissile(s) {
 }
 function drawLoot(d,t) {
   const x=d.x,y=d.y+Math.round(Math.sin(t*4+d.x)*1.5);
-  const size=d.boss?31:d.id===13?23:d.id===12||d.id===11?15:d.id===16?15:12;
+  const size=d.boss?31:d.id===13?23:d.id===35?22:d.id===12||d.id===11?15:d.id===16?15:12;
+  if(d.id===35) {
+    for(let i=0;i<5;i++) {
+      const a=t*1.8+i*TAU/5;
+      diamond(gfx,x+14*Math.cos(a),y+14*Math.sin(a),1,'#9afaff');
+    }
+  }
   if(d.multiplier===2) diamond(gfx,x,y,9,'#ff254085');
   if(d.id===13) {
     for(let i=0;i<3;i++) {
@@ -207,8 +213,22 @@ function drawField(r) {
   for(const d of r.drops) {
     if(!r.dying && d.x>l-24 && d.x<l+w+24 && d.y>top-24 && d.y<top+h+24) drawLoot(d,t);
   }
-  for(const e of r.enemies) if(e.hp>0&&!e.major) drawFoe(e,t);
-  if(r.boss) drawFoe(r.boss,t);
+  const enemyTime=t-r.frozenTime;
+  for(const e of r.enemies) if(e.hp>0&&!e.major) drawFoe(e,enemyTime);
+  if(r.boss) drawFoe(r.boss,enemyTime);
+  if(r.freeze>0) {
+    gfx.save();
+    gfx.globalAlpha=Math.min(0.78,r.freeze*2);
+    for(const e of r.enemies) if(e.hp>0) {
+      const y=e.y+e.r;
+      for(const dx of [-1,1]) {
+        line(gfx,e.x,y+3,e.x+dx*e.r,y-3,'#55afff');
+        line(gfx,e.x+dx*e.r,y-3,e.x+dx*e.r*0.75,y-13,'#baffff');
+      }
+      icon(gfx,35,e.x,y,12);
+    }
+    gfx.restore();
+  }
   for(const s of r.shots) if(s.hits>0&&s.type!==2) drawMissile(s);
   drawHero(p,t);
   Atmosphere.equipment(gfx,r);
@@ -328,6 +348,12 @@ function drawHud() {
   if(r.state==='play') addButton('atlas',W-mapW-11,44,mapW,mapH+15,()=>openMenu('atlas'),false);
   cut(ctx,11,53,61,19,4,'#0a0818dc');
   icon(ctx,17,22,62,14); label(ctx,r.gold,34,59,gold,1,'left');
+  if(r.freeze>0) {
+    const cy=!r.quick&&r.terrain!=='graveyard'&&!r.crowns?102:83;
+    cut(ctx,11,cy-10,61,20,4,'#0a162dea');
+    icon(ctx,35,23,cy,17);
+    label(ctx,r.freeze.toFixed(1)+'s',36,cy-4,'#a5ffff',1,'left');
+  }
   if(!r.quick && r.terrain!=='graveyard' && !r.crowns) {
     const [name,color]=r.ring?['DARKNESS','#d3b3ff']:r.terrain==='fire'?
       ['INFERNO','#ffad65']:['BLIGHT','#ef9cff'];

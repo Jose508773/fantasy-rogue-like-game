@@ -857,12 +857,37 @@ oOOooOOOOOOOOOOOOooOOo
  ooN              Noo
 """, "ff2d15", [(4, 8, 2, "O"), (12, 4, 1, "O"), (18, 16, 2, "o")])
 
+    # Frost seal. Long arms distinguish the pickup from a blue XP crystal.
+    yield icon("""
+          *
+       C  *  C
+        C * C
+  C      CCC      C
+  C C    c*C    C C
+  C*C    c*C    C*C
+CCCC*C   c*C   C*CCCC
+    C*C cC*Cc C*C
+     C*CCbCbCC*C
+      CCbC*CbCC
+    cc***C*C***cc
+      CCbC*CbCC
+     C*CCbCbCC*C
+    C*C cC*Cc C*C
+CCCC*C   c*C   C*CCCC
+  C*C    c*C    C*C
+  C C    c*C    C C
+  C      CCC      C
+        C * C
+       C  *  C
+          *
+""", "23baff", [(12, 11, 2, "*"), (5, 6, 1, "C")])
+
 
 def icon_sheet():
     sheet = Sprite()
     for index, image in enumerate(icons()):
         sheet.stamp(image, index * 24, 0, 24)
-    return png(840, 24, sheet)
+    return png(24 * (index + 1), 24, sheet)
 
 
 # The 96-pixel effects share a center at (48, 48). The bolt strikes at (48, 76).

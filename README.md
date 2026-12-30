@@ -28,6 +28,7 @@ The score changes every minute of live play. Battle, Lanterns, Glacier, Embers a
 ## Build a loadout
 
 - Blue, green and purple crystals grant 1, 3 and 7 experience. A glowing magnet gathers loose crystals. Potions heal 18 HP and can drop at most once every 12 seconds. In Standard, the gap grows to 20 seconds at 05:00 and 30 seconds at 10:00.
+- The **Frost seal** is a blue snowflake pickup. It breaks a hook and freezes foes, bosses, hostile shots and enemy attacks for four seconds. You can keep moving and attacking. The live clock and ground hazards keep going. Watch the blue timer under your gold.
 - Bloodstone, the heart relic, adds 24 maximum HP and heals 24 HP per rank. It also restores 1 HP every 6 seconds at rank one, improving to every 2 seconds at rank five. The Pale Hunt seals this healing. Blood cleaver can drain 1 HP every two seconds. The merchant still offers a 60 HP draught for 8 gold.
 - Upgrade ten weapons and six relics through five ranks each. Choose gear on level-up or find one of the four gold road chests for a free choice. You have three rerolls per run.
 - Defeat a miniboss or major boss to earn a red **boss chest**. Each grants one random upgrade to gear you already own. Major bosses also grant a unique legendary relic. Follow the chest compass to collect your reward. Open the King's chest on the victory screen.
@@ -182,6 +183,6 @@ node --test
 | [actors.png](assets/actors.png) | 6 × 42 at 64 × 64 px | Knight idle, run and slash, skeleton, bat, shade, brute, mage, king, wolf, spider, eye, golem, lich, sniper, necromancer, chain warden, rotting corpse, shield knight, soul weaver, Iron Tusk, Cinder Widow, Mourning Siren, Hollow Seraph and two armor tiers for nine foes. Feet anchored at (32, 60). |
 | [bosses.png](assets/bosses.png) | 6 × 15 at 160 × 128 px | Grave Lich, Ash Wyrm and Spire King each have idle, casting, enraged and enraged casting rows. The last three rows contain the goblin, merchant and shrine. |
 | [effects.png](assets/effects.png) | 8 × 11 at 96 × 96 px | Sword arc, blast, magic hit, mist, lightning, level-up, smoke, blood, holy wave, axe slam and ice nova. Lightning lands at (48, 76). Other effects use the center. |
-| [icons.png](assets/icons.png) | 35 × 1 at 24 × 24 px | Equipment, treasure, crystals, interface symbols, evolutions and the boss chest. |
+| [icons.png](assets/icons.png) | 36 × 1 at 24 × 24 px | Equipment, treasure, crystals, interface symbols, evolutions, the boss chest and Frost seal. |
 
 The title illustration was created with OpenAI image generation and the five original instrumental tracks with Sound. The gameplay preview was captured from the game.

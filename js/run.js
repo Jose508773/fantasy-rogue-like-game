@@ -113,6 +113,9 @@ class Run {
     this.lastDrain = -2;
     this.regen=0;
     this.nextPotion = 0;
+    this.nextFreeze=0;
+    this.freeze=0;
+    this.frozenTime=0;
     this.rerolls = 3;
     this.state = 'play';
     this.player = {x:0, y:0, hp:100, max:100, face:1, move:false, dir:0,
@@ -383,6 +386,10 @@ class Run {
         this.nextPotion=this.time+interval;
       }
     } else if(roll>0.967) this.drop(e,11,12);
+    else if(roll>0.959&&this.time>=this.nextFreeze) {
+      this.drop(e,35,12);
+      this.nextFreeze=this.time+25;
+    }
     if(e.goblin||e.elite||e.major||this.random()<0.05)
       this.drop(e,17,-14).value=e.goblin?35:e.elite||e.major?10:1;
     return true;
@@ -413,6 +420,13 @@ class Run {
       this.drops.splice(i,1);
       if(d.id===13) { this.offer(true); return; }
       if(d.id===12) { this.heal(potionHeal); this.sound('gem'); }
+      if(d.id===35) {
+        this.freeze=4;
+        this.pull=null;
+        this.sound('ice');
+        this.effect(10,p,2.3);
+        this.notify('Frost seal');
+      }
       if(d.id===11) {
         for(const gem of this.drops) if(gem.id>=14 && gem.id<=16) gem.pull=true;
         this.sound('chest'); this.notify('Soul harvest');
@@ -521,6 +535,15 @@ class Run {
     for(const e of this.enemies) {
       if(e.hp<=0) continue;
       e.scythe-=dt;
+      if(this.freeze>0) {
+        // Keep enemies vulnerable and let entry/phase invulnerability expire.
+        e.flash-=dt;
+        if(e.major) {
+          e.intro=Math.max(0,e.intro-dt);
+          e.guard=Math.max(0,e.guard-dt);
+        }
+        continue;
+      }
       if(e.major) {
         bossRules.move(this,e,dt);
         if(this.state!=='play') return;
@@ -603,7 +626,7 @@ class Run {
       if(distance2(e,p)<(e.r+7)**2) this.hurt(e.damage,e);
       if(this.state!=='play') return;
     }
-    threatRules.links(this,dt);
+    if(this.freeze<=0) threatRules.links(this,dt);
   }
 
   blast(at,radius,damage,row,force=0,weapon=null) {
@@ -784,6 +807,7 @@ class Run {
   advanceShots(dt) {
     for(const s of this.shots) {
       if(this.state!=='play') break;
+      if(this.freeze>0&&s.type===2) continue;
       s.age+=dt;
       if(s.lane) {
         threatRules.advanceShot(this,s);
@@ -880,7 +904,7 @@ class Run {
       if(x && p.swing<=0) p.face=x>0?1:-1;
       p.x+=this.speed*dt*Math.cos(p.dir); p.y+=this.speed*dt*Math.sin(p.dir);
     }
-    threatRules.pull(this,dt);
+    if(this.freeze<=0) threatRules.pull(this,dt);
     journeyRules.tick(this,dt);
     if(this.state!=='play') return;
     expedition.tick(this,dt);
@@ -896,6 +920,10 @@ class Run {
     this.advanceShots(dt);
     if(this.state!=='play') return;
     this.advanceEnemies(dt);
+    if(this.freeze>0) {
+      this.frozenTime+=Math.min(dt,this.freeze);
+      this.freeze=this.freeze<=dt+1e-8?0:this.freeze-dt;
+    }
     this.enemies=this.enemies.filter(e=>e.hp>0);
     if(this.state==='play') this.collect(dt);
   }

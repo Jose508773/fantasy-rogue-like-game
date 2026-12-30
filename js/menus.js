@@ -157,7 +157,7 @@ function guide() {
   const rows=[
     [8,'Move',touch?'Drag anywhere to move.':'Use WASD, arrows or drag to move.'],
     [0,'Fight','Your weapons automatically attack nearby foes.'],
-    [14,'Collect','Gather crystals to level up and improve gear.'],
+    [14,'Collect','Crystals grant XP. Snowflakes freeze foes for 4s.'],
     [13,'Explore',touch?'Tap the map to track a site. Tap its prompt.':'Tab opens the map. Press E near a landmark.'],
     [34,'Boss chests','Upgrade gear. Major bosses also grant a relic.'],
     [24,'Evolve','Pair a rank 5 weapon and relic, then loot a boss.'],
