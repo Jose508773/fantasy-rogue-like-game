@@ -21,6 +21,8 @@ COLORS = {
     'g': '502634', 'G': '90463b', 't': 'c67a44', 'T': 'ffbf5e',
     'Y': 'fff2ab', 'b': '6e4a4a', 'B': 'b6856e', 'u': 'e6c297',
     'U': 'fff0c4',
+    # Sunlit yellow gold, reserved for the ten-minute armor
+    '1': '914511', '2': 'df8706', '3': 'ffbd09', '4': 'ffe334', '5': 'fff99b',
     # Witchlight and wraiths
     'v': '422055', 'V': '68367e', 'p': '9754b8', 'P': 'd694f6',
     'm': 'eb36a1', 'M': 'ffaad6', 'c': '164054', 'C': '267387',
@@ -1761,8 +1763,8 @@ def hollow_seraph(f):
 
 
 def armored(draw, tier):
-    """Fit the plate to each pose. The second set has gilded edges and spikes."""
-    metal = '' if tier == 1 else 'disgSGatATWYjOJF'
+    """Fit steel or solid gold plates to each pose, preserving the creature below."""
+    metal = '' if tier == 1 else 'd1s2S3a4A5jOJF'
 
     def pose(f):
         draw(f)
