@@ -54,6 +54,7 @@ test('the sniper leads a moving player, locks the warning, then pierces the crow
     assert.equal(guard.hp,guard.max);
     assert.equal(r.player.hp,turn?100:100-sniper.damage-8);
     assert.equal(r.shots.length,1);
+    assert.equal(r.shots[0].caster,threats.sniper);
     assert.ok(r.shots[0].x>0);
     r.advanceShots(1);
     assert.equal(r.shots.length,0);
@@ -68,6 +69,7 @@ test('a hook reels in a target, is blocked by immunity and breaks on dash or dea
     assert.ok(w.lane.hook);
     r.advanceEnemies(0.77);
     assert.equal(r.shots[0].owner,w);
+    assert.equal(r.shots[0].caster,threats.warden);
     if(action==='dodge') r.dash(0,1);
     if(action==='veil') r.legendary[10]=1;
     r.advanceShots(0.5);

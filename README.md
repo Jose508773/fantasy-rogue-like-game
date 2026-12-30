@@ -178,6 +178,7 @@ python tools/bosses.py
 python tools/effects.py
 python tools/fields.py
 python tools/weapons.py
+python tools/bolts.py
 node --test
 ```
 
@@ -188,6 +189,7 @@ node --test
 | [effects.png](assets/effects.png) | 8 × 13 at 96 × 96 px | Sword arc, blast, magic hit, mist, lightning, level-up, smoke, blood, holy wave, axe slam, ice nova, fireball and frost lance. Lightning lands at (48, 76). Other effects use the center. |
 | [fields.png](assets/fields.png) | 8 × 8 at 128 × 128 px | Four rows each for Hellstorm's molten ground and Winter crown's spreading ice. Every half-second a pulse follows the damage tick. |
 | [weapons.png](assets/weapons.png) | 12 frames per row at 128 × 128 px | [Weapon animations](tools/weapons.py) for ordinary and evolved attacks. Impact centers and reach follow the combat simulation. |
+| [bolts.png](assets/bolts.png) | 12 × 9 at 64 × 64 px | [Hostile shots](tools/bolts.py) for mages, watchers, the Lich, Wyrm, King, Siren, Seraph, sniper and warden. |
 | [icons.png](assets/icons.png) | 36 × 1 at 24 × 24 px | Equipment, treasure, crystals, interface symbols, evolutions, the boss chest and Frost seal. |
 
 The title illustration was created with OpenAI image generation and the five original instrumental tracks with Sound. The gameplay preview was captured from the game.

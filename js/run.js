@@ -536,7 +536,10 @@ class Run {
   projectile(at,a,speed,type,damage,hits=1,rank=0,evolved=false) {
     const shot={x:at.x,y:at.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,a,
       type,damage,hits,rank,age:0,evolved,touched:new Set()};
-    if(type===2) shot.cause=foeName(at)||'Enemy bolt';
+    if(type===2) {
+      shot.caster=at.kind;
+      shot.cause=foeName(at)||'Enemy bolt';
+    }
     this.shots.push(shot);
     return shot;
   }

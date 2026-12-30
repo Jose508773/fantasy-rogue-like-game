@@ -16,7 +16,8 @@ def inline_script(match):
     path = match.group(1)
     src = (ROOT / path).read_text(encoding="utf-8")
     if path == "js/art.js":
-        sheets = {name: data_url(name + ".png") for name in ("actors", "icons", "effects", "bosses", "fields", "weapons")}
+        sheets = {name: data_url(name + ".png") for name in
+                  ("actors", "icons", "effects", "bosses", "fields", "weapons", "bolts")}
         src = src.replace("'assets/'+name+'.png'", json.dumps(sheets) + "[name]")
     return "<script>" + src + "</script>"
 

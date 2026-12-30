@@ -258,22 +258,14 @@ const DangerArt=(()=>{
     if(r.pull) chain(r.pull.owner,r.player);
   }
 
+  const boltRows={4:0,8:1,10:2,11:3,5:4,21:5,22:6,13:7,15:8};
   function missile(s) {
     if(s.owner) chain(s.owner,s);
-    gfx.save(); gfx.translate(s.x,s.y); gfx.rotate(s.a);
-    if(s.owner) {
-      for(const side of [-1,1]) {
-        line(gfx,-4,side*6,6,0,ink);
-        line(gfx,-5,side*5,6,0,amber);
-        line(gfx,-5,side*5,-3,side*2,cream);
-      }
-      box(gfx,-5,-1,11,3,cream);
-    } else {
-      box(gfx,-29,-4,34,9,'#ff294b69');
-      box(gfx,-21,-2,28,5,red);
-      box(gfx,-13,-1,22,3,cream);
-      diamond(gfx,4,0,4,cream);
-    }
+    // A Frost seal stops shot age, including trails and glints.
+    const row=boltRows[s.caster]??0;
+    const frame=Math.floor(s.age*24)%12;
+    gfx.save(); gfx.translate(Math.round(s.x),Math.round(s.y)); gfx.rotate(s.a);
+    gfx.drawImage(assets.bolts,64*frame,64*row,64,64,-32,-32,64,64);
     gfx.restore();
   }
 

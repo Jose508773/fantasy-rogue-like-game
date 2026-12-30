@@ -119,6 +119,7 @@ const Threats=(()=>{
 
   function fire(r,e,m) {
     const shot=r.projectile(m,m.angle,m.velocity,2,e.damage+(m.hook?0:8));
+    shot.caster=e.kind;
     shot.cause=names[e.kind-sniper];
     shot.lane=m;
     if(m.hook) shot.owner=e;

@@ -93,14 +93,9 @@ function drawHero(p,t) {
   }
 }
 function drawMissile(s) {
-  if(s.lane) { DangerArt.missile(s); return; }
-  const hostile=s.type===2;
+  if(s.type===2) { DangerArt.missile(s); return; }
   gfx.save(); gfx.translate(Math.round(s.x),Math.round(s.y)); gfx.rotate(s.a);
-  if(hostile) {
-    diamond(gfx,0,0,8,'#ff206454'); diamond(gfx,0,0,6,ink);
-    diamond(gfx,0,0,5,'#ff184e'); diamond(gfx,-1,0,3,'#ff75af');
-    diamond(gfx,0,0,2,'#ffffdd');
-  } else if(s.type===3) {
+  if(s.type===3) {
     box(gfx,-14,-1,18,2,s.evolved?'#5cff84':'#c78e40');
     for(const side of [-1,1]) {
       line(gfx,-9,0,-14,side*3,'#5acd63');
