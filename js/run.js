@@ -62,12 +62,31 @@ const foes = [
 const foeNames=['Skeleton','Bat','Shade','Brute','Grave mage','Spire King','Dire wolf',
   'Spider','Watcher','Golem','Grave Lich','Ash Wyrm','Treasure goblin',...threatRules.names,
   ...expedition.minibosses.map(m=>m.name),'Hollow Seraph'];
+const armorKinds=[0,1,2,3,4,6,7,8,9];
+function foeName(e) {
+  const name=foeNames[e?.kind];
+  return e?.armor?(e.armor===1?'Armored ':'Gilded ')+name.toLowerCase():name;
+}
+function equipArmor(e,tier) {
+  const index=armorKinds.indexOf(e.kind);
+  const old=e.armor||0;
+  if(index<0||tier<=old||e.hp<=0) return;
+  // Keep a wounded enemy wounded and never stack the previous tier twice.
+  const fraction=e.hp/e.max;
+  e.max=Math.round(e.max*(1+0.18*tier)/(1+0.18*old));
+  e.hp=Math.ceil(fraction*e.max);
+  e.damage+=2*(tier-old);
+  if(tier===2) e.speed*=1.08;
+  e.row=24+index+9*(tier-1);
+  e.armor=tier;
+}
 
 class Run {
   constructor(sound = () => {}, random = Math.random, mode='standard') {
     this.random = random;
     this.sound = sound;
     this.time = 0;
+    this.armorTier=0;
     this.kills = 0;
     this.weaponIds=weapons;
     this.report={damage:Array(gear.length).fill(0),taken:0,healed:0,critical:0,
@@ -292,7 +311,7 @@ class Run {
       this.effect(5,p,2); this.sound('level'); this.notify('Crown revival');
     }
     else if(!p.hp) {
-      this.report.death=cause||foeNames[source?.kind]||'Enemy strike';
+      this.report.death=cause||foeName(source)||'Enemy strike';
       this.state='dead'; this.sound('death');
     }
     else if(source && this.items[7]) this.hit(source,this.items[7]*20,120);
@@ -429,12 +448,19 @@ class Run {
       damage:damage+(elite?6:0)+Math.floor(scaled/80),kx:0,ky:0,flash:0,slow:0,
       next:1+this.random()*1.8,face:1,phase:this.random()*TAU,scythe:0,
       charge:0, aim:0, wind:0};
+    if(this.time>=300) equipArmor(e,this.time>=600?2:1);
     this.enemies.push(e);
     if(kind>=threatRules.sniper && kind<expedition.first) threatRules.prepare(this,e);
     return e;
   }
   waves(dt) {
     const t=this.time;
+    const tier=t>=600?2:t>=300?1:0;
+    if(tier>this.armorTier) {
+      this.armorTier=tier;
+      for(const e of this.enemies) equipArmor(e,tier);
+      this.notify(tier===1?'Armored legions':'Gilded legions');
+    }
     const pressure=this.quick?t:t*0.54;
     const horde=!this.quick && t>=600;
     bossRules.waves(this);
@@ -483,7 +509,7 @@ class Run {
   projectile(at,a,speed,type,damage,hits=1,rank=0,evolved=false) {
     const shot={x:at.x,y:at.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,a,
       type,damage,hits,rank,age:0,evolved,touched:new Set()};
-    if(type===2) shot.cause=foeNames[at.kind]||'Enemy bolt';
+    if(type===2) shot.cause=foeName(at)||'Enemy bolt';
     this.shots.push(shot);
     return shot;
   }

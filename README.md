@@ -88,6 +88,8 @@ Quick Play uses the same enemies on a faster schedule. It keeps its five-minute 
 
 ## Enemies and counters
 
+At **05:00** skeletons, bats, shades, brutes, grave mages, wolves, spiders, watchers and golems put on steel armor. They gain 18% health and 2 damage. At **10:00** gilded armor raises the total bonuses to 36% health, 4 damage and 8% speed. The change applies to living foes and new spawns in both modes, including Endless.
+
 Open **How to Play → Enemies** to see the six new foes in game.
 
 Both modes start with one specialist among 13 foes. The next group arrives after 40 seconds in Standard or 20 seconds in Quick Play. The gap shrinks to 2.5 seconds by the final quarter, with up to ten specialists in regular groups on the field. After the first third of a run, every third eligible group can bring a flanking Grave Sniper. Boss fights and the Pale Hunt suspend these groups.
@@ -175,7 +177,7 @@ node --test
 
 | Sheet | Grid | Contents |
 | --- | --- | --- |
-| [actors.png](assets/actors.png) | 6 × 24 at 64 × 64 px | Knight idle, run and slash, skeleton, bat, shade, brute, mage, king, wolf, spider, eye, golem, lich, sniper, necromancer, chain warden, rotting corpse, shield knight, soul weaver, Iron Tusk, Cinder Widow, Mourning Siren and Hollow Seraph. Feet anchored at (32, 60). |
+| [actors.png](assets/actors.png) | 6 × 42 at 64 × 64 px | Knight idle, run and slash, skeleton, bat, shade, brute, mage, king, wolf, spider, eye, golem, lich, sniper, necromancer, chain warden, rotting corpse, shield knight, soul weaver, Iron Tusk, Cinder Widow, Mourning Siren, Hollow Seraph and two armor tiers for nine foes. Feet anchored at (32, 60). |
 | [bosses.png](assets/bosses.png) | 6 × 15 at 160 × 128 px | Grave Lich, Ash Wyrm and Spire King each have idle, casting, enraged and enraged casting rows. The last three rows contain the goblin, merchant and shrine. |
 | [effects.png](assets/effects.png) | 8 × 11 at 96 × 96 px | Sword arc, blast, magic hit, mist, lightning, level-up, smoke, blood, holy wave, axe slam and ice nova. Lightning lands at (48, 76). Other effects use the center. |
 | [icons.png](assets/icons.png) | 35 × 1 at 24 × 24 px | Equipment, treasure, crystals, interface symbols, evolutions and the boss chest. |

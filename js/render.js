@@ -1,6 +1,7 @@
 'use strict';
 
 const heights=[34,34,34,25,17,29,37,31,55,22,17,26,40,53,30,36,35,25,33,35,37,36,42,54];
+for(const tier of [1,2]) for(const kind of armorKinds) heights.push(heights[foes[kind][0]]+tier*2);
 let vignette=null,hitSheet=null;
 function drawActor(row,frame,x,y,face=1,scale=1,flash=false) {
   gfx.save();

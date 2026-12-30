@@ -1760,6 +1760,84 @@ def hollow_seraph(f):
     ''')
 
 
+def armored(draw, tier):
+    """Fit the plate to each pose. The second set has gilded edges and spikes."""
+    metal = '' if tier == 1 else 'disgSGatATWYjOJF'
+
+    def pose(f):
+        draw(f)
+        def stamp(x, y, grid, flip=False):
+            part(x, y, grid, flip=flip, change=metal)
+
+        def helm(x, y):
+            stamp(x-6, y-4, '''
+                .....aWA
+                ...aASaAaS
+                ..aAssaASSs
+                .aAsSsaASsss
+                .SssddaAsdds
+                sSSSSaAWaaaaa
+                dddssddSsssss
+                dsd...ia
+                ds....is
+            ''')
+            if tier==2:
+                for side in [-1,1]:
+                    stamp(x+side*4,y-7,'....W ...aS ..asS .asd aSSd Ssd',side<0)
+                stamp(x-1,y-6,'.J jWj .J')
+
+        def plate(x, y):
+            stamp(x-5,y,'''
+                ..aAAWaAAa
+                .aASsaaSSSa
+                aAssdSASdssS
+                SssdijJjidsS
+                .sdddiJidds
+                ..sasdddsa
+                ...dsaasd
+                .....dd
+            ''')
+
+        bob = (0,-1,0,0,-1,0)[f]
+        if draw is skeleton:
+            plate(-1,bob-16)
+            helm(swing(f,1),bob-25)
+            stamp(-10+swing(f,1),bob-14,'.aAAa aSssaA SsddsS SdjJds sddjsS .Sssa ..Sa')
+        elif draw is wolf:
+            y=(0,-1,-2,-1,0,1)[f]
+            for u in [-12,-7,-2]:
+                stamp(u,y-17,'.aAWaa aAsssS Sssdds sddisS .ssdsa ..dsa')
+            plate(4,y-16)
+            stamp(6,y-22,'..aA .aASaA aAsssSa SssdddsS .SaaaAAaa ..dddddsaS')
+            if tier==2:
+                for u in [-11,-6,-1,4]:
+                    stamp(u,y-22,'A aA sSa .sSa .dssS ..ds')
+        elif draw is bat:
+            y=-12+swing(f,2,-1.57)
+            stamp(-4,y-5,'..aAWA .aASaSS aAsSaSSsa sdssJSssd ds..s..sd')
+            for side in [-1,1]:
+                stamp(side*7,y+(-6,-4,1,4,1,-4)[f]-3,'.aW aSSa sJsS .sd',side<0)
+        elif draw is spider:
+            y=(-1,0,0)[f%3]
+            plate(-5,y-18)
+            stamp(1,y-13,'..aAAAa .aASsSSa aASsdssSSa SsSdjjddsa .ddissiid')
+        elif draw is eye:
+            y=-16+swing(f,2)
+            helm(0,y-9)
+            for side in [-1,1]:
+                stamp(side*7,y-6,'aAS .sSa .sASa .dssS .ssdS .jJja .ssdS .dssS .sASa .sSa aAS',side<0)
+        else:
+            y={shade:-27,mage:-29,brute:-36,golem:-39}[draw]
+            y+=swing(f,1) if draw in (shade,mage) else bob
+            u=swing(f,1) if draw in (brute,golem) else 0
+            helm(u,y)
+            plate(u,y+14)
+            for side in [-1,1]:
+                x=u+side*(11 if draw in (brute,golem) else 7)
+                stamp(x,y+10,'..aA .aaAa ASSsSa SdsssS SddisS ..SsS',side<0)
+    return pose
+
+
 def save_png(path, rgb):
     def chunk(name, data):
         return pack('>I', len(data)) + name + data + pack('>I', crc32(name + data))
@@ -1777,6 +1855,9 @@ def sheet():
             skeleton, bat, shade, brute, mage, boss, wolf, spider, eye, golem, lich,
             sniper, necromancer, chain_warden, rotting_corpse, shield_knight, soul_weaver,
             iron_tusk, cinder_widow, mourner, hollow_seraph]
+    for tier in (1,2):
+        rows.extend(armored(draw,tier) for draw in
+                    (skeleton,bat,shade,brute,mage,wolf,spider,eye,golem))
     image = [['.'] * 384 for _ in range(64*len(rows))]
     for row, draw in enumerate(rows):
         for frame in range(6):
