@@ -299,6 +299,81 @@ def unravel(s,body,t,k,ground):
         s.glow(41,37,22,tint('ef19de',1-t))
 
 
+def march(k,f,j,v):
+    a = tau*f/6
+    if k==13:
+        return -3*v, 1.5*abs(cos(a))+abs(v)*2
+    if k==15:
+        return 2*v+sin(a), -2*abs(sin(a))+v
+    return round(3*v)+sin(a), cos(2*a)
+
+
+def armed(s,k,f,j,body):
+    stamp(s,body)
+    if k==13:
+        if j<0:
+            s.stroke((26,31),(13,29+sin(f)*3),1,tint('e52c53',0.74))
+        elif j<5:
+            s.glow(58,39,6+2*j,tint('ff1419',0.7))
+            s.spark(59,39,3+j,tint('ff9d66'))
+        else:
+            for i in range(-1,2):
+                s.stroke((57,40),(73,40+7*i),2,tint('ff8252',(12-j)/7))
+            if j<8:
+                s.spark(56,40,11-j,tint('fff9b2'))
+    elif k==15:
+        if j>=0 and j<5:
+            arc(s,57,31,13,1.7+j*0.9,3,'ffc56c',0.9)
+        elif j>=5:
+            debris(s,(j-5)/7,59,39,6,'f3b654',17,20)
+        else:
+            s.spark(64,28+actors.swing(f,2),2 if f==3 else 1,tint('d8faff'))
+    else:
+        if 4<=j<=10:
+            arc(s,47,42,23,-1.2,2.4,'79eaff',(11-j)/7,3)
+            s.glow(56,43,18,tint('59c4ff',(11-j)/8))
+            if j<8:
+                s.spark(61,41,12-j,tint('dfffff'))
+        else:
+            s.stroke((50,35+f*3),(56,31+f*3),1,tint('d3feff',0.72))
+
+
+def rout(s,body,t,k,ground):
+    for (x,y),c in body.items():
+        if k==13:
+            # The archer pitches backwards. The bow lands ahead of him.
+            bow = x>10
+            angle = (1.4 if bow else -1.5)*t
+            cx = 14 if bow else 0
+            dx = (5 if bow else -11)*t
+            u = cx+dx+(x-cx)*cos(angle)-y*sin(angle)
+            v = ground*t*t+(x-cx)*sin(angle)+y*cos(angle)-9*sin(pi*t)*bow
+        elif k==15:
+            # Heavy links tear off the cuirass and tumble across the floor.
+            u = x-6*t
+            v = y+(ground-y)*0.82*t*t
+        else:
+            shield = x>3 and y>-10
+            u = x+(13 if shield else -9)*t
+            v = y+(ground-y)*t*0.75-15*sin(pi*t)*shield
+        s.put(C+u,C+v,tint(c,1-0.52*t))
+    if k==13:
+        for i in range(3):
+            x = 36-4*i+5*t
+            y = 31+26*t*t-13*sin(pi*t)
+            s.stroke((x,y),(x+17*cos(i+4*t),y+17*sin(i+4*t)),1,tint('ebaf6f',1-t))
+            s.dot(x,y,2,tint('ff4456',1-t))
+    elif k==15:
+        for i in range(-3,4):
+            x,y = 40+i*(4+6*t),42+14*t*t-(i%4+2)*4*sin(pi*t)
+            arc(s,x,y,3,3*t+i,tau,'a6c0e0',1-0.72*t,1)
+        debris(s,t,40,47,12,'ffcf64',32,19)
+    else:
+        for i in range(3):
+            arc(s,47,41,11+(8+i*7)*t,-1.6,3,'81edff',1-t,1)
+        debris(s,t,42,49,14,'9ee7ff',30,32)
+
+
 MODELS = {
     0: (actors.skeleton,25,stomp,heavy,shatter),
     3: (actors.brute,37,stomp,heavy,shatter),
@@ -309,6 +384,9 @@ MODELS = {
     2: (actors.shade,29,hover,haunt,unravel),
     4: (actors.mage,31,hover,haunt,unravel),
     8: (actors.eye,26,hover,haunt,unravel),
+    13: (actors.sniper,30,march,armed,rout),
+    15: (actors.chain_warden,35,march,armed,rout),
+    17: (actors.shield_knight,33,march,armed,rout),
 }
 
 

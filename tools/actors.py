@@ -1214,7 +1214,7 @@ def boots(f, width, heavy=False):
         """, change=('aSSssd' if side == 1 else '') if heavy else 'aBSbswdg')
 
 
-def sniper(f):
+def sniper(f, strike=0):
     y = -30-abs(swing(f, 1))
     boots(f, 3)
     # Torn scarf, quiver and red-fletched bolts.
@@ -1257,20 +1257,22 @@ def sniper(f):
         ..RRoooOoooRr
         ...rRRRrrrRrr
     """)
-    x = 12+swing(f, 1)
+    x = 12+swing(f, 1)+round(3*abs(strike))
     v = y+13+swing(f, 1, 1)
+    string = -3+round(7*strike)
     for side in (-1, 1):
         line(x, v, x+3, v+side*6, 't')
         line(x+1, v, x+4, v+side*6, 'T')
         line(x+3, v+side*6, x-1, v+side*14, 't')
         line(x+4, v+side*6, x-1, v+side*14, 'Y')
-        line(x-2, v+side*14, -3, v, 'G')
+        line(x-2, v+side*14, string, v, 'G')
         dot(x-2, v+side*14, 'O')
     line(5, v+2, x, v+2, 'B')
     part(x-2, v, 'uUUU Bbuu .Buu')
-    line(-6, v, x+10, v, 'O')
-    part(x+6, v-2, 'O. fFO fFFWfO fFO O.')
-    part(-9, v-1, 'saSSssBuu sSSsdBuUu .ssdd.bB')
+    if strike<0.3:
+        line(string-3, v, x+10, v, 'O')
+        part(x+6, v-2, 'O. fFO fFFWfO fFO O.')
+    part(string-6, v-1, 'saSSssBuu sSSsdBuUu .ssdd.bB')
 
 
 def necromancer(f):
@@ -1336,7 +1338,7 @@ def necromancer(f):
     part(-14, y+16+swing(f, 2), 'U.u.U.uu B.uBuBUb .uUUuBuB ..BBbnNn ...nNeNn')
 
 
-def chain_warden(f):
+def chain_warden(f, strike=0):
     boots(f, 5, True)
     y = -35-abs(swing(f, 1))
     part(-10, y+10, """
@@ -1391,12 +1393,16 @@ def chain_warden(f):
     # Loop of alternating iron links and an upturned barbed hook.
     for i in range(8):
         x = -15+i*4
-        h = y+18+round((1-((i-3.5)/3.5)**2)*(7+swing(f, 1)))
+        h = y+18+round((1-((i-3.5)/3.5)**2)*(7+swing(f, 1)-6*abs(strike)))
         part(x, h, '.aSS aKKs .ss' if i%2 else 'SaaSs .dd')
     part(-17, y+16, 'sSSSSs saaSss dssdsd .didid')
-    v = y+15+swing(f, 2)
-    part(12, v, 'sssaSs ssSaSSs dsSSsss .dddi')
-    part(16, v-9, """
+    v = y+15+swing(f, 2)+round(8*min(0,strike))
+    x = 12+round(5*strike)
+    line(11,y+14,x+2,v+2,'a')
+    part(x, v, 'sssaSs ssSaSSs dsSSsss .dddi')
+    if strike>0.25:
+        return
+    part(x+4, v-9, """
         ....Aa
         ...aAsS
         ..aAs.i
@@ -1465,7 +1471,7 @@ def rotting_corpse(f):
     dot(11,y+10+f,'L')
 
 
-def shield_knight(f):
+def shield_knight(f, strike=0):
     boots(f, 4, True)
     y=-33-abs(swing(f, 1))
     tip = y+11+swing(f, 2)
@@ -1488,7 +1494,7 @@ def shield_knight(f):
         ....igTTTgi
         ......gTg
     """)
-    blade(-8, y+19, -143+swing(f, 6), 17)
+    blade(-8, y+19, -143+swing(f, 6)+strike*36, 17)
     part(-11, y+17, 'ssaSSs sSSssd ddsdd')
     part(-7, y, """
         .....sssSSss
@@ -1508,7 +1514,7 @@ def shield_knight(f):
     polygon('C',(0,y+2),(-2,y-4),(-10,y-5),(-18,y+2+swing(f,2)),(-7,y-1))
     line(-1,y-3,-10,y-4,'j')
     dot(-9,y-4,'J')
-    part(3+swing(f,1), y+9, """
+    part(3+swing(f,1)+round(6*strike), y+9-round(2*abs(strike)), """
         ......TTTT
         ..aAATYYYYTAAa
         WAStttaaaaatttSW

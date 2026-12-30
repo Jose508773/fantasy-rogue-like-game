@@ -370,7 +370,7 @@ class Run {
       if(e.kind===threatRules.rot) journeyRules.poison(this,e);
       if(this.pull?.owner===e) this.pull=null;
     }
-    if(e.kind>=10&&!e.major) this.effect(6,e,e.elite?1.3:0.71);
+    if([12,14,16,18,19,20,21].includes(e.kind)) this.effect(6,e,e.elite?1.3:0.71);
     if(e.major) {
       this.boss=null;
       this.state='slain'; this.dying={enemy:e,age:0};
@@ -645,7 +645,7 @@ class Run {
       if(!buckets.has(cell)) buckets.set(cell,[]);
       buckets.get(cell).push(e);
       if(distance2(e,p)<(e.r+7)**2) {
-        if(!e.strike&&e.kind!==4&&e.kind!==8) e.strike=0.35;
+        if(!e.strike&&e.kind!==4&&e.kind!==8&&e.kind!==13&&e.kind!==15) e.strike=0.35;
         this.hurt(e.damage,e);
       }
       if(this.state!=='play') return;

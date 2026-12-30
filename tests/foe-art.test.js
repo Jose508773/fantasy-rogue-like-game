@@ -88,3 +88,25 @@ for(const kind of [4,8]) test('ranged foe '+kind+' gathers light and releases ex
   r.freeze=0; r.advanceEnemies(0.4);
   assert.ok(art.frame(e,0)<6);
 });
+
+for(const kind of [13,15]) test('specialist '+kind+' draws back, holds its lane and releases with the shot',()=>{
+  const {r,e}=arena(kind,110);
+  e.next=0;
+  r.advanceEnemies(1/60);
+  assert.equal(art.frame(e,0),6);
+  r.advanceEnemies(e.lane.duration*0.91);
+  assert.equal(art.frame(e,0),10);
+  r.advanceEnemies(0.25);
+  assert.equal(art.frame(e,0),11);
+  assert.equal(r.shots[0].caster,kind);
+});
+
+test('Shield Knight braces and keeps the shield aligned on a blocked hit',()=>{
+  const {r,e}=arena(17);
+  const hp=e.hp;
+  r.hit(e,12);
+  assert.equal(art.frame(e,0),11);
+  assert.equal(e.hp,hp);
+  r.advanceEnemies(0.2);
+  assert.equal(art.frame(e,0),15);
+});

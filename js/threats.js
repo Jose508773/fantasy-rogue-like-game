@@ -124,6 +124,7 @@ const Threats=(()=>{
     shot.lane=m;
     if(m.hook) shot.owner=e;
     e.lane=null;
+    e.strike=0.35;
     e.next=m.hook?4.6:3.2;
     r.sound(m.hook?'slash':'zap');
   }
