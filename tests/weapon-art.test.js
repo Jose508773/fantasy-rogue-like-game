@@ -89,3 +89,17 @@ test('Skybreaker chains keep both strike points fixed through knockback',()=>{
     if(evo) assert.deepEqual([link.x,link.y,link.toX,link.toY],[40,0,99,0]);
   }
 });
+
+test('Plague Bloom stays on the original ground for exactly three later blossoms',()=>{
+  for(const evo of [false,true]) {
+    const r=scene(5,evo);
+    assert.equal(r.fx[0].art,evo?'plague':'blight');
+    r.player.x=200;
+    for(let i=1;i<=3;i++) {
+      r.advanceBlasts(0.41);
+      const blooms=r.fx.filter(f=>f.art==='plague');
+      assert.equal(blooms.length,evo?i+1:0);
+      if(evo)assert.ok(blooms.slice(1).every(f=>f.x===0&&f.radius===83));
+    }
+  }
+});

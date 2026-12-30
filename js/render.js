@@ -235,7 +235,7 @@ function drawField(r) {
     gfx.restore();
   }
   // Keep the knight visible even when several bursts land at point-blank range.
-  for(const f of r.fx) if(behindHero(f)) drawEffect(f);
+  for(const f of r.fx) if(behindHero(f)&&!WeaponArt.clips[f.art]?.ground) drawEffect(f);
   for(const s of r.shots) if(s.hits>0&&s.type!==2) drawMissile(s);
   drawHero(p,t);
   Atmosphere.equipment(gfx,r);

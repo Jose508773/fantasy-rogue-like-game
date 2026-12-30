@@ -641,21 +641,22 @@ class Run {
     if(this.freeze<=0) threatRules.links(this,dt);
   }
 
-  blast(at,radius,damage,row,force=0,weapon=null) {
-    this.effect(row,at,radius/42);
+  blast(at,radius,damage,visual,force=0,weapon=null) {
+    if(typeof visual==='string') this.impact(visual,at,radius,0.5);
+    else this.effect(visual,at,radius/42);
     for(const e of this.enemies) {
       if(e.hp>0 && distance2(e,at)<(radius+e.r)**2) this.hit(e,damage,force,true,at,weapon);
     }
   }
-  delayBlast(at,delay,radius,damage,row,force=0,weapon=null,credit=null) {
-    this.pending.push({x:at.x,y:at.y,delay,wait:delay,radius,damage,row,force,weapon,credit});
+  delayBlast(at,delay,radius,damage,visual,force=0,weapon=null,credit=null) {
+    this.pending.push({x:at.x,y:at.y,delay,wait:delay,radius,damage,visual,force,weapon,credit});
   }
   advanceBlasts(dt) {
     for(const b of this.pending) {
       b.wait-=dt;
       if(b.wait>0) continue;
-      this.blast(b,b.radius,b.damage,b.row,b.force,b.credit);
-      if(b.row===9) this.sound('boom');
+      this.blast(b,b.radius,b.damage,b.visual,b.force,b.credit);
+      if(b.credit===13) this.sound('boom');
     }
     this.pending=this.pending.filter(b=>b.wait>0);
   }
@@ -751,8 +752,8 @@ class Run {
       } else if(id===5) {
         const radius=57+n*9;
         if(best>(radius+target.r)**2) continue;
-        this.blast(p,radius,damage(8+n*5),3,0,id);
-        if(evo) for(let j=1;j<=3;j++) this.delayBlast(p,0.4*j,83,damage(15),3,0,null,id);
+        this.blast(p,radius,damage(8+n*5),evo?'plague':'blight',0,id);
+        if(evo) for(let j=1;j<=3;j++) this.delayBlast(p,0.4*j,83,damage(15),'plague',0,null,id);
         this.cool[id]=1.19-n*0.068; this.sound('pulse');
       } else if(id===12) {
         const count=evo?7:n+1;

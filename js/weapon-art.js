@@ -12,6 +12,8 @@ const WeaponArt=(()=>{
     storm:{row:6,light:'#278fff',anchor:102},
     breaker:{row:7,light:'#ffb412',anchor:102},
     chain:{row:8,light:'#ff951d'},
+    blight:{row:9,light:'#28ff8a',ground:true},
+    plague:{row:10,light:'#fc3eae',ground:true},
   };
 
   // Sprites have 10 pixels of headroom for light, sparks and flying debris.

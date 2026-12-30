@@ -169,6 +169,7 @@ const DangerArt=(()=>{
       for(const f of r.fields) friendly(f);
       gfx.restore();
     }
+    for(const f of r.fx) if(f.art&&WeaponArt.clips[f.art].ground) WeaponArt.impact(f);
     if(r.ring) ring(r.ring,r.time);
     for(const z of r.zones) ground(z,r.time);
   }

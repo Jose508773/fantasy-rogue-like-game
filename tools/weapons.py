@@ -201,10 +201,64 @@ def chain_flash(f):
     return s
 
 
+def miasma(f, flower=False):
+    s = Sprite()
+    t = f/11
+    fade = 1-max(0,(t-0.50)/0.54)**1.4
+    spread = 1-(1-min(1,(t+0.07)*2.1))**3
+    radius = 53*spread
+    # Vapor follows the pulse outwards in curling bands of different speeds.
+    for y in range(-58, 59):
+        for x in range(-58, 59):
+            d = hypot(x,y)
+            if d > radius+6:
+                continue
+            a = atan2(y,x)
+            roll = 2.5*sin(8*a-9*t)+1.8*cos(13*a+5*t)
+            edge = radius-d+roll
+            if edge > 0:
+                s.put(64+x,64+y,tint('4c0a59' if flower else '096445',0.38*fade))
+            if -1 < edge < 10+roll:
+                band = sin(9*a-6*t+edge/4)
+                s.put(64+x,64+y,tint('98f62a' if flower else '24f780',fade*(0.38+0.22*band)))
+            if abs(edge) < 0.8:
+                s.put(64+x,64+y,tint('d9fd87',0.87*fade))
+            if flower:
+                # A dark blossom unfurls inside the ring of spores.
+                u = d/radius
+                vein = abs(sin(4*a+u*1.6-t*0.84))
+                border = max(0,sin(pi*u))**0.72
+                if 0.16 < u < 1 and vein < border:
+                    color = ('ffc294' if vein < 0.065 else 'ff6aab' if border-vein < 0.11
+                             else 'd01a86' if u > 0.57 else '68329a')
+                    s.put(64+x,64+y,tint(color,fade*(0.35+0.57*u)))
+                if 0.24 < u < 0.36 and sin(a*12) > 0.2:
+                    s.put(64+x,64+y,tint('f8ce49',fade))
+    rng = Random(452)
+    for i in range(34):
+        a = i*tau/34+0.32*t
+        x,y = point(a, radius*rng.uniform(0.65,0.94))
+        q = (rng.random()+t)%1
+        y -= 12*q
+        size = (3 if flower else 6)*sin(pi*q)
+        if i%3 == 0 or flower:
+            s.glow(x,y,7,tint('9cff21',0.44*fade))
+            s.dot(x,y,size,tint('457529',0.83*fade))
+            s.dot(x,y-1,size*0.72,tint('cbff56',0.96*fade))
+            s.put(x-1,y-size+1,tint('ffffc6',fade))
+        else:
+            s.glow(x,y,11,tint('20ff90',0.45*fade))
+            for j in range(23):
+                p = point(j*0.22+2*a, size*(1-j/24),(x,y))
+                s.put(*p,tint('9fffca',fade*0.64))
+    return s
+
+
 CLIPS = (
     slash, lambda f: slash(f, True),
     scythe, lambda f: scythe(f, 1), lambda f: scythe(f, 2), soul_cut,
     storm, lambda f: storm(f, True), chain_flash,
+    miasma, lambda f: miasma(f, True),
 )
 
 
