@@ -854,7 +854,10 @@ class Run {
         } else if(s.type===1) {
           this.burst(s,s);
         } else if(s.type===3) {
-          if(this.hit(e,s.damage,36,true,s,12) && s.evolved) e.slow=1.5;
+          if(this.hit(e,s.damage,36,true,s,12)) {
+            if(s.evolved) e.slow=1.5;
+            this.impact(s.evolved?'snare':'leaves',e,22,s.evolved?0.38:0.24);
+          }
           this.sparks(s,'#7ef896',4,48);
         } else if(s.type===4) {
           this.hit(e,s.damage,30,true,s,14); this.sparks(s,'#d2afff',4,52);

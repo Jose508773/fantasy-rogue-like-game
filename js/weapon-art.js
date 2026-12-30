@@ -14,6 +14,10 @@ const WeaponArt=(()=>{
     chain:{row:8,light:'#ff951d'},
     blight:{row:9,light:'#28ff8a',ground:true},
     plague:{row:10,light:'#fc3eae',ground:true},
+    briar:{row:11,light:'#92ea36'},
+    thorn:{row:12,light:'#26ff80'},
+    leaves:{row:13,light:'#93e636'},
+    snare:{row:14,light:'#8cef67'},
   };
 
   // Sprites have 10 pixels of headroom for light, sparks and flying debris.
@@ -50,6 +54,10 @@ const WeaponArt=(()=>{
     gfx.restore();
   }
 
+  function arrow(s) {
+    draw(s.evolved?'thorn':'briar',Math.floor(s.age*24)%12,s.x,s.y,s.evolved?34:30,s.a);
+  }
+
   function impact(f) {
     const frame=Math.min(11,Math.floor(f.age*12/f.duration));
     if(f.art==='chain') {
@@ -60,5 +68,5 @@ const WeaponArt=(()=>{
     draw(f.art,frame,f.x,f.y,f.radius,f.angle);
   }
 
-  return {clips,impact,blades};
+  return {clips,impact,blades,arrow};
 })();

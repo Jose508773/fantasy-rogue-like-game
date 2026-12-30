@@ -94,16 +94,9 @@ function drawHero(p,t) {
 }
 function drawMissile(s) {
   if(s.type===2) { DangerArt.missile(s); return; }
+  if(s.type===3) { WeaponArt.arrow(s); return; }
   gfx.save(); gfx.translate(Math.round(s.x),Math.round(s.y)); gfx.rotate(s.a);
-  if(s.type===3) {
-    box(gfx,-14,-1,18,2,s.evolved?'#5cff84':'#c78e40');
-    for(const side of [-1,1]) {
-      line(gfx,-9,0,-14,side*3,'#5acd63');
-      line(gfx,6,0,0,side*3,'#8effa2');
-    }
-    diamond(gfx,4,0,2,'#ffffdf');
-    if(s.evolved) box(gfx,-24,0,15,1,'#42ee9b');
-  } else if(s.type===4) {
+  if(s.type===4) {
     for(let i=4;i>0;i--) diamond(gfx,-6*i,0,6-i,s.evolved?'#b435fc8a':'#86d9ff6b');
     gfx.rotate(s.age*13);
     icon(gfx,s.evolved?32:22,0,0,s.evolved?26:21);

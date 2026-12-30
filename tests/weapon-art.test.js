@@ -103,3 +103,14 @@ test('Plague Bloom stays on the original ground for exactly three later blossoms
     }
   }
 });
+
+test('Briar impacts scatter leaves and only piercing volleys leave a thorn snare',()=>{
+  for(const evo of [false,true]) {
+    const r=scene(12,evo);
+    for(let i=0;i<12;i++) r.advanceShots(1/60);
+    const hits=r.fx.filter(f=>f.art);
+    assert.ok(hits.length>0);
+    assert.ok(hits.every(f=>f.art===(evo?'snare':'leaves')));
+    assert.equal(r.enemies[0].slow>0,evo);
+  }
+});

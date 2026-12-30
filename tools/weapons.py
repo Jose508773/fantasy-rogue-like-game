@@ -254,11 +254,74 @@ def miasma(f, flower=False):
     return s
 
 
+def leaf(s, x, y, a, length, fade):
+    """Two tapered halves meet at a pale midrib."""
+    for j in range(length):
+        w = round(length*0.26*sin(pi*j/length))
+        p = point(a, j, (x,y))
+        for i in range(-w,w+1):
+            color = '0a6747' if i < 0 else 'b3f663' if i else 'efffbd'
+            s.put(*point(a+pi/2,i,p),tint(color,fade))
+
+
+def briar(f, thorn=False):
+    s = Sprite()
+    t = tau*f/12
+    s.glow(62,64,22,tint('09ff77',0.62 if thorn else 0.32))
+    for side in (-1,1):
+        for j in range(59):
+            u = j/59
+            y = 64+side*(sin(15*u-2*t)*6 if thorn else sin(5*u-t)*u*4)
+            s.dot(60-j,y,1,tint('169833',1-u))
+            s.put(60-j,y,tint('a4ff52',1-u))
+            if thorn and (j+2*f)%12 == 0:
+                s.stroke((60-j,y),(56-j,y+6*side),1,tint('ffe566',1-u))
+        for j in range(3):
+            leaf(s,34+j*4,64,pi+side*(0.57+0.12*cos(t)),12,1)
+    for w, c in ((3,'130f22'), (2,'9c5425'), (1,'fbd983')):
+        s.stroke((28,64),(66,64),w,tint(c),w)
+    # Serrated barbs fold against the shaft on the regular arrow.
+    for side in [-1,1]:
+        for i in range(3 if thorn else 1):
+            x = 75-i*7
+            y = 64+side*(10-i*2)
+            s.stroke((x,64),(x-18,y),3,tint('093837'))
+            s.stroke((x,64),(x-18,y),2,tint('42ff89' if thorn else 'baff8b'))
+    s.stroke((58,64),(77,64),3,tint('fffac8'))
+    s.spark(57+f,63,3,tint('e1ff9c'))
+    return s
+
+
+def brambles(f, snare=False):
+    s = Sprite()
+    t = f/11
+    fade = min(1, (1.06-t)*2.5)
+    s.glow(64,64,43,tint('60ff46',1-t))
+    if snare:
+        for side in [-1,1]:
+            for j in range(min(110,21+f*22)):
+                a = pi/2+side*j*0.033
+                r = 33+4*sin(a*6-5*t)
+                p = point(a,r)
+                s.dot(*p,3,tint('055b35',fade))
+                s.dot(p[0],p[1]-1,1,tint('96ef32',fade))
+                if j%13 == 0:
+                    s.stroke(p,point(a+side*0.2,r+13),3,tint('ffdb49',fade))
+    for j in range(10):
+        a = tau*j/10
+        x,y = point(a,12+t*(35+9*sin(j*17)))
+        leaf(s,x,y+t*t*9,a+2.4*t,12,fade)
+    if f < 7:
+        s.spark(64,64,18-2*f,tint('edff9e'))
+    return s
+
+
 CLIPS = (
     slash, lambda f: slash(f, True),
     scythe, lambda f: scythe(f, 1), lambda f: scythe(f, 2), soul_cut,
     storm, lambda f: storm(f, True), chain_flash,
     miasma, lambda f: miasma(f, True),
+    briar, lambda f: briar(f, True), brambles, lambda f: brambles(f, True),
 )
 
 
