@@ -166,7 +166,11 @@ function warningMark(mark,progress,color) {
 function danger(r) {
   DangerArt.warnings(r);
   for(const e of r.enemies) if(e.hp>0&&e.mini&&e.cast>0) {
-    for(const mark of e.marks) warningMark(mark,1-e.cast/e.castTime,e.mini.color);
+    const progress=1-e.cast/e.castTime;
+    for(const mark of e.marks) {
+      if(e.kind===20) FoeArt.web(gfx,mark,mark.radius,progress);
+      warningMark(mark,progress,e.mini.color);
+    }
   }
   if(r.boss?.cast>0) {
     const b=r.boss;
@@ -188,6 +192,7 @@ function drawEffect(f) {
   gfx.rotate(f.angle); gfx.scale(f.scale,f.scale);
   gfx.drawImage(assets.effects,96*frame,96*f.row,96,96,-48,f.row===4?-76:-48,96,96);
   gfx.restore();
+  if(f.web) FoeArt.web(gfx,f,f.web,1-f.age/f.duration);
 }
 function behindHero(f) { return f.art||f.row===1||f.row===10; }
 function drawField(r) {

@@ -131,3 +131,23 @@ test('raising bodies, weaving beams and bursting into poison retain their timing
   r.hit(e,1e6);
   assert.equal(r.zones[0].wait,art.styles[16].death);
 });
+
+for(const kind of [19,20,21]) test('miniboss '+kind+' holds its cast and releases on its actual attack',()=>{
+  const {r}=arena(0);
+  r.enemies=[];
+  r.miniIndex=kind-19;
+  const e=require('../js/expedition.js').summonMini(r,100,0,true);
+  e.next=0;
+  r.advanceEnemies(1/60);
+  assert.equal(art.frame(e,0),6);
+  r.advanceEnemies(e.castTime*0.9);
+  assert.equal(art.frame(e,0),10);
+  r.advanceEnemies(0.14);
+  assert.equal(art.frame(e,0),11);
+  if(kind===19)assert.equal(e.charge,0.5);
+  if(kind===20)assert.deepEqual(r.fx.filter(f=>f.web).map(f=>f.web),[34,34,34]);
+  if(kind===21)assert.equal(r.shots.length,7);
+  r.hit(e,1e6);
+  assert.equal(r.corpses[0].canRaise,false);
+  assert.ok(r.drops.some(d=>d.rare));
+});

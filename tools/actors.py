@@ -1586,12 +1586,12 @@ def soul_weaver(f, strike=0):
     """)
 
 
-def iron_tusk(f):
+def iron_tusk(f, strike=0):
     y = -30 + swing(f, 1, 0.5)
     for s in (-1, 1):
         for side in (-1, 1):
             x = s*12 + side*3
-            step = x + side*s*swing(f, 3)
+            step = x + side*s*swing(f, 3)+round(6*s*strike)
             low = -max(0, side*s*swing(f, 3, 1.57))
             polygon('d' if side > 0 else 'i', (x-4,y+15),(x+3,y+16),
                     (step+2,low),(step-3,low))
@@ -1606,7 +1606,8 @@ def iron_tusk(f):
         line(x-5,h-7,x+4,h,'a')
         line(x,h+2,x+6,h+13,'t')
         dot(x+4,h+8,'Y')
-    part(6,y+1,'''
+    y += round(6*abs(strike))
+    part(6+round(3*strike),y+1,'''
         aa.............s
         sSs....aa....sSS
         .ssSsaATTAssSSs
@@ -1627,18 +1628,18 @@ def iron_tusk(f):
         ........idsssdgttttt
     ''')
     for i in (0, 9):
-        x = 12+i
+        x = 12+i+round(3*strike)
         polygon('B',(x,y+17),(x+6,y+16),(x+8,y+9),(x+8,y+17),(x+3,y+20))
         line(x+4,y+17,x+8,y+10,'U')
         line(x+3,y+18,x+7,y+16,'u')
 
 
-def cinder_widow(f):
+def cinder_widow(f, strike=0):
     y = -26 + swing(f, 2)
     for s in (-1, 1):
         for i in range(4):
-            x = s*(25-i*3)
-            h = -30 + i*6 + swing(f,3,i+s)
+            x = s*(25-i*3+round(5*strike))
+            h = -30 + i*6 + swing(f,3,i+s)+round(7*strike)
             end = x+s*(3+swing(f,2,i+s))
             v = -max(0, swing(f,5,i+s+1))
             polygon('r',(s*5,y+8),(x,h-2),(end,v),(x-s*2,h+4),(s*4,y+13))
@@ -1681,7 +1682,7 @@ def cinder_widow(f):
     ''')
 
 
-def mourner(f):
+def mourner(f, strike=0):
     y=-42+swing(f,2)
     for i in range(7):
         x=(i-3)*3
@@ -1691,8 +1692,8 @@ def mourner(f):
         line(x,y+22,u,low,'C')
         dot(u,low,'J')
     for s in (-1,1):
-        x=s*19
-        h=y+13+swing(f,4,s)
+        x=s*(19+round(8*strike))
+        h=y+13+swing(f,4,s)+round(7*strike)
         polygon('C',(s*5,y+14),(x,h),(s*11,y+32),(s*4,y+26))
         line(s*6,y+14,x,h,'J')
         line(x,h,s*13,y+25,'j')

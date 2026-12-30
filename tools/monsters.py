@@ -453,6 +453,100 @@ def unbind(s,body,t,k,ground):
             s.spark(x,y,round(6*(1-t)),tint('fbc6ff',1-t))
 
 
+def guardian(k,f,j,v):
+    a = tau*f/6
+    if k==19:
+        return 2*v, 2*cos(2*a)-3*max(0,v)
+    if k==20:
+        return 1.5*sin(a), 4*v+cos(a*2)
+    return 2*cos(a), 3*sin(a)-5*abs(v)
+
+
+def menace(s,k,f,j,body):
+    if k==19:
+        debris(s,(f+1)/7,22,56,8,'c79a65',20,12)
+        if 0<=j<5:
+            s.stroke((54,43),(70,43),2,tint('ff6414'))
+            s.glow(61,43,14,tint('ff290c',0.75))
+        elif j>=5:
+            for i in range(4):
+                y = 25+i*7
+                s.stroke((34,y),(3+(j*5+i*3)%12,y+2),2,tint('ffad3c',0.68))
+        stamp(s,body)
+        if j>=5:
+            s.spark(69,44,4,tint('ffef8a'))
+            arc(s,51,43,23,-0.8,1.85,'ffcc54',0.62)
+    elif k==20:
+        stamp(s,body)
+        phase = j if j>=0 else f
+        for i in range(10):
+            x = 40+22*sin(i*9)
+            y = 48-(i*11+phase*3)%36
+            s.dot(x,y,1,tint('ff9435',y/50))
+        if j>=0:
+            for a in (0.25,pi-0.25,-pi/2):
+                d = 8+abs(5-j)*4
+                x,y = 40+d*cos(a),40+d*sin(a)
+                s.stroke((x,y),(40,40),1,tint('ff411a'))
+                s.glow(x,y,9,tint('ff5009',0.75))
+                s.dot(x,y,3,tint('ff7219'))
+                s.spark(x,y,3,tint('fff2a9'))
+    else:
+        for i in range(7):
+            a = tau*i/7+f*0.4
+            x,y = 40+cos(a)*25,48+12*sin(a)
+            s.stroke((x,y),(x+2,y+7),1,tint('51eaff',0.7))
+        stamp(s,body)
+        if j>=0:
+            for i in range(3):
+                r = (5+4*j+10*i)%34
+                arc(s,41,34,r,-1.18,2.36,'aeffff',1-r/50,1)
+            s.glow(42,34,16,tint('0cdffa',0.9))
+            s.spark(42,34,5,tint('ffffff'))
+
+
+def vanquish(s,body,t,k,ground):
+    if k==19:
+        # Separate the tusks from the six heavy plates as the legs buckle.
+        for (x,y),c in body.items():
+            ivory = c in ('fff0c4','e6c297','b6856e')
+            plate = x//8
+            d = (14 if ivory else 11+5*sin(plate*4))*sin(t*pi)
+            u = x-6*t+9*t*cos(plate)
+            v = y+(ground-y)*0.83*t-d*(ivory or y<0)
+            s.put(C+u,C+v,tint(c,1-0.56*t))
+        debris(s,t,40,55,20,'ffe293',36,27)
+    elif k==20:
+        for (x,y),c in body.items():
+            a = sin(y*13+x*19)
+            v = min(1,t*(1.2+a*0.24))
+            x = x*(1-v*0.85)
+            y = y+(ground-y)*v*0.7
+            s.put(C+x,C+y,tint(c,1-0.68*t))
+        # The core cracks and sends a crown of rising embers through the web.
+        for i in range(18):
+            a = i*tau/18
+            x,y = 40+32*t*cos(a),42+t*16*sin(a)-18*t*t
+            s.stroke((x,y),(x-6*cos(a),y+7),2,tint('ff7335',1-t))
+            s.dot(x,y,1,tint('fff589',1-t))
+        s.glow(40,41,29,tint('ff6a0e',sin(pi*t)))
+    else:
+        # The singer evaporates from the bottom up in a final sound wave.
+        for (x,y),c in body.items():
+            u = x+sin(y*0.4+11*t)*6*t
+            v = y-12*t
+            gone = y>ground-55*t
+            if gone:
+                u += 14*t*sin(x*7+y)
+                v = ground+3*cos(x*19+y)
+            s.put(C+u,C+v,tint(c,(1-0.71*t)*(0.54 if gone else 1)))
+        for i in range(3):
+            arc(s,40,35,6+(30-i*8)*t,2*t,tau,'8bfff9',1-t,1)
+        for i in range(12):
+            x,y = 40+cos(7*i)*25*t,49-(17+24*abs(sin(i)))*t
+            s.stroke((x,y),(x-3,y+10),2,tint('93faff',1-t))
+
+
 MODELS = {
     0: (actors.skeleton,25,stomp,heavy,shatter),
     3: (actors.brute,37,stomp,heavy,shatter),
@@ -469,6 +563,9 @@ MODELS = {
     14: (actors.necromancer,36,haunt_step,hexes,unbind),
     16: (actors.rotting_corpse,25,haunt_step,hexes,unbind),
     18: (actors.soul_weaver,35,haunt_step,hexes,unbind),
+    19: (actors.iron_tusk,37,guardian,menace,vanquish),
+    20: (actors.cinder_widow,36,guardian,menace,vanquish),
+    21: (actors.mourner,42,guardian,menace,vanquish),
 }
 
 

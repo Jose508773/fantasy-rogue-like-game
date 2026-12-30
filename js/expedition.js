@@ -172,12 +172,13 @@ const Expedition=(()=>{
     if(e.cast>0) {
       e.cast-=dt;
       if(e.cast<=0) {
+        e.strike=0.35;
         if(k===0) {
           e.aim=e.marks[0].angle;
           e.charge=0.5;
         } else for(const m of e.marks) {
           if(k===1) {
-            r.effect(1,m,0.85);
+            r.effect(1,m,0.85).web=m.radius;
             if(dist(m,r.player)<=m.radius) r.hurt(e.damage,null,e.mini.name+' / Ember nests');
           } else r.projectile(e,m.angle,m.speed,2,e.damage);
         }

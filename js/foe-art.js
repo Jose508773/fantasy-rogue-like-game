@@ -9,6 +9,7 @@ const FoeArt=(()=>{
     [2,8,0.79],[4,8,0.71],[8,10,0.64],
     [13,10,0.65],[15,7,0.85],[17,8,0.74],
     [14,7,0.79],[16,6,0.78],[18,9,0.72],
+    [19,10,0.98],[20,13,0.89],[21,7,1.04],
   ];
   const styles=[];
   let rows=0,flash;
@@ -18,6 +19,10 @@ const FoeArt=(()=>{
   }
 
   function frame(e,t) {
+    if(e.mini) {
+      if(e.cast>0) return 6+Math.floor(5*(1-e.cast/e.castTime));
+      if(e.charge>0) return 11+Math.floor(7*(1-e.charge/0.5));
+    }
     if(e.ritual) return 6+Math.floor(5*(1-e.ritual.remaining/0.85));
     if(e.link?.warmup>0) return 6+Math.floor(5*(1-e.link.warmup/0.8));
     if(e.lane) return 6+Math.floor(5*(1-e.lane.remaining/e.lane.duration));
@@ -68,6 +73,22 @@ const FoeArt=(()=>{
     pose(c,d,18+Math.min(11,Math.floor(t*12)),d.elite?1.3:1);
   }
 
-  return {styles,rows,frame,draw,remains};
+  // The Widow spins webs inside the marked nests, then burns the spokes away.
+  function web(c,mark,r,power) {
+    c.save();
+    c.globalAlpha=power*0.86;
+    for(let i=0;i<8;i++) {
+      const a=i*Math.PI/4, b=a+Math.PI/4;
+      const x=r*Math.cos(a),y=r*Math.sin(a);
+      line(c,mark.x,mark.y,mark.x+x,mark.y+y,'#f55132');
+      for(let j=1;j<=3;j++) {
+        const d=j*power/4;
+        line(c,mark.x+x*d,mark.y+y*d,mark.x+r*d*Math.cos(b),mark.y+r*d*Math.sin(b),'#ffbd60');
+      }
+    }
+    c.restore();
+  }
+
+  return {styles,rows,frame,draw,remains,web};
 })();
 if(typeof module!=='undefined') module.exports=FoeArt;

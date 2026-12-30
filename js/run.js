@@ -370,7 +370,7 @@ class Run {
       if(e.kind===threatRules.rot) journeyRules.poison(this,e);
       if(this.pull?.owner===e) this.pull=null;
     }
-    if(e.goblin||e.mini) this.effect(6,e,e.elite?1.3:0.71);
+    if(e.goblin) this.effect(6,e,0.71);
     if(e.major) {
       this.boss=null;
       this.state='slain'; this.dying={enemy:e,age:0};
