@@ -131,10 +131,89 @@ window.BossArt = (() => {
     sprite(c,row+(p<0.86?1:0),f,0.68*unit(1-Math.abs(p-0.7)*7));
     c.restore();
   }
+  // The six intermediate poses play forward on anticipation and back on release.
+  function castingPose(c,e,f,rage,row,power,hit) {
+    const lift=e.cast>0?unit(power*1.9):unit(e.strike/0.35);
+    if(lift>0&&lift<1) sprite(c,row+Number(rage),Math.floor(6*lift),hit);
+    else sprite(c,rows[e.kind]+(rage?2:0)+(lift===1?1:0),f,hit);
+  }
+  function spirit(c,x,y,a,color) {
+    for(let j=6;j>0;j--) {
+      const w=a+j*0.09;
+      pixel(c,x-2*j*cos(w),y-2*j*sin(w),4-j/2,4-j/2,color+'88');
+    }
+    pixel(c,x-3,y-3,7,5,color);
+    pixel(c,x-2,y,5,4,'#d4fff7');
+    for(const s of [-1,1]) pixel(c,x+2*s-1,y-1,2,2,'#211735');
+  }
+  function lich(c,e,t,f,rage,color,power,hit) {
+    const lift=sin(t*2.8)*4-9*power;
+    // Loose souls weave behind the robe and gather at the staff.
+    for(let j=0;j<6;j++) {
+      const a=t*2+TAU*j/6;
+      const pact=e.spell==='Grave pact';
+      const r=46+8*sin(t+j)+(e.spell==='Soul volley'?17:-21)*power;
+      const y=lift+12+sin(a)*(pact?22:36)-power*22;
+      const x=r*cos(a);
+      if(e.cast>0||j%2===0) spirit(c,x,y,a+Math.PI/2,color);
+    }
+    c.translate(round(2*sin(t*1.7)),round(lift+6*sin(Math.PI*e.strike/0.35)));
+    castingPose(c,e,f,rage,15,power,hit);
+    if(e.cast>0) {
+      const r=14+power*20;
+      const x=-36+2*sin(t*6),y=-8-power*20;
+      glow(c,x,y,r,color);
+      if(e.spell==='Soul volley') {
+        for(let i=0;i<10;i++) {
+          const a=t*3+TAU*i/10;
+          star(c,x+cos(a)*r,y+sin(a)*r,3,color);
+        }
+      } else if(e.spell==='Death seals') {
+        ring(c,x,y,r,1,color);
+        for(const side of [-1,1]) line(c,x-r,y+side*r,x+r,y-side*r,'#ffd4ff');
+      } else {
+        for(let i=0;i<3;i++) {
+          const u=x-12+i*12;
+          line(c,u,y-15,u,y+15,'#d2fff1',2);
+          line(c,u-4,y-8,u+4,y-8,'#92ffb6',2);
+        }
+      }
+      star(c,x,y,3+power*10,'#f6ffde');
+    }
+  }
+
+  function seals(c,b,u) {
+    for(const m of b.trace) if(m.radius) {
+      const {x,y,radius:r}=m;
+      glow(c,x,y,r*1.55,'#b228de');
+      ring(c,x,y,r,1,'#e8abff');
+      for(let j=0;j<6;j++) {
+        const a=j*TAU/6+u*1.2;
+        const dx=cos(a)*r*0.75,dy=sin(a)*r*0.75;
+        if(b.spell==='Grave pact') {
+          const h=24*sin(u*Math.PI);
+          line(c,x+dx,y+dy,x+dx,y+dy-h,'#76ffcc99',2);
+          spirit(c,x+dx,y+dy-h,-Math.PI/2,'#78ffbb');
+        } else {
+          line(c,x+dx,y+dy,x-dy,y+dx,'#ff9cff');
+          star(c,x+dx,y+dy,5,'#fff2e1');
+        }
+      }
+    }
+  }
+
   function draw(c,e,t) {
     const k=e.kind, rage=e.phase===3 || e.hp<e.max*0.3;
     const color=k===10 && rage?'#f187ff':colors[k];
-    const f=Math.floor(t*(rage?12:8))%6;
+    const f=Math.floor(Math.max(0,t)*(rage?12:8))%6;
+    const power=e.cast>0?unit(1-e.cast/e.castTime):0;
+    const hit=e.flash>0.065?0.38:0;
+    if(e.trace&&e.strike>0) {
+      const u=1-e.strike/0.35;
+      c.save();c.globalAlpha=unit(2*(1-u));
+      if(k===10) seals(c,e,u);
+      c.restore();
+    }
     enter(c,e);
     shadow(c,44,k===11?50:37);
     if(k===22) {
@@ -163,6 +242,11 @@ window.BossArt = (() => {
         star(c,x,y,1+2*sin(i+t*7),color);
       }
       if(e.guard>0) ring(c,0,0,56+18*(1-e.guard/0.64),1,color);
+    }
+    if(k===10) {
+      lich(c,e,t,f,rage,color,power,hit);
+      c.restore();
+      return;
     }
     const casting=e.cast>0;
     const row=rows[k]+(rage?2:0)+(casting?1:0);
@@ -224,7 +308,22 @@ window.BossArt = (() => {
       c.restore();
     }
     c.globalAlpha*=unit((1-p)*3);
-    if(k===10) sigil(c,p*5,58*(1-burst),color);
+    if(k===10) {
+      sigil(c,p*5,58*(1-burst),color);
+      // The soul vessel breaks. Its prisoners spiral out in a rising column.
+      for(let i=0;i<12;i++) {
+        const a=TAU*i/12+burst*6;
+        const r=48*(1-burst)+10*sin(3*a);
+        const x=cos(a)*r,y=24+sin(a)*r*0.6-135*burst*burst*(0.55+(i%4)*0.2);
+        spirit(c,x,y,-1.6,color);
+      }
+      if(burst>0) {
+        const h=154*sin(Math.PI*burst);
+        line(c,0,0,0,-h,'#5fffe977',6);
+        line(c,0,0,0,-h,'#dcfff1',2);
+        star(c,0,-h,10,color);
+      }
+    }
     if(k===5) {
       const length=round(130*sin(Math.PI*p));
       line(c,0,-length,0,length,'#ff3253',4);

@@ -186,7 +186,7 @@ node --test
 | Sheet | Grid | Contents |
 | --- | --- | --- |
 | [actors.png](assets/actors.png) | 6 × 42 at 64 × 64 px | Knight idle, run and slash, skeleton, bat, shade, brute, mage, king, wolf, spider, eye, golem, lich, sniper, necromancer, chain warden, rotting corpse, shield knight, soul weaver, Iron Tusk, Cinder Widow, Mourning Siren, Hollow Seraph and two armor tiers for nine foes. Feet anchored at (32, 60). |
-| [bosses.png](assets/bosses.png) | 6 × 15 at 160 × 128 px | Grave Lich, Ash Wyrm and Spire King each have idle, casting, enraged and enraged casting rows. The last three rows contain the goblin, merchant and shrine. |
+| [bosses.png](assets/bosses.png) | 6 frames per row at 160 × 128 px | The boss sheet contains idle, casting and enraged poses, the original goblin, merchant and shrine, and extra frames for raising and releasing spells. |
 | [effects.png](assets/effects.png) | 8 × 13 at 96 × 96 px | Sword arc, blast, magic hit, mist, lightning, level-up, smoke, blood, holy wave, axe slam, ice nova, fireball and frost lance. Lightning lands at (48, 76). Other effects use the center. |
 | [fields.png](assets/fields.png) | 8 × 8 at 128 × 128 px | Four rows each for Hellstorm's molten ground and Winter crown's spreading ice. Every half-second a pulse follows the damage tick. |
 | [weapons.png](assets/weapons.png) | 12 frames per row at 128 × 128 px | [Weapon animations](tools/weapons.py) for ordinary and evolved attacks. Impact centers and reach follow the combat simulation. |

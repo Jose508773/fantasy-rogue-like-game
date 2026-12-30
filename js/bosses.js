@@ -67,6 +67,7 @@ const Bosses=(()=>{
     if(phase<=b.phase) return;
     b.phase=phase;
     b.cast=0; b.charge=0; b.marks=[]; b.next=0.2; b.step=0;
+    b.trace=null; b.strike=0;
     b.guard=0.64;
     r.shake=4; r.sound('boss');
     r.sparks(b,list[b.kind].color,27,115);
@@ -162,6 +163,9 @@ const Bosses=(()=>{
     return along>=0 && along<=m.length && Math.abs(dx*s-dy*c)<=m.width;
   }
   function release(r,b) {
+    // Preserve the telegraph's original geometry through the release animation.
+    b.trace=b.marks;
+    b.strike=0.35;
     const enraged=b.phase===3;
     const damage=Math.round(b.damage*(enraged?1.28:1));
     const cause=list[b.kind].name+' / '+b.spell;
@@ -172,7 +176,8 @@ const Bosses=(()=>{
         b.charge=0.49;
       } else {
         if(inside(m,r.player)) r.hurt(damage,null,cause);
-        if(m.radius) r.effect(b.kind===10?2:1,m,m.radius/42);
+        if(b.kind===10) continue;
+        if(m.radius) r.effect(1,m,m.radius/42);
         else {
           for(let j=0;j<=m.length;j+=25)
             r.effect(b.kind===11?1:7,{x:m.x+j*Math.cos(m.angle),y:m.y+j*Math.sin(m.angle)},0.65);
@@ -192,6 +197,10 @@ const Bosses=(()=>{
   }
   function move(r,b,dt) {
     b.flash-=dt;
+    if(b.strike>0) {
+      b.strike=Math.max(0,b.strike-dt);
+      if(!b.strike) b.trace=null;
+    }
     const p=r.player,dx=p.x-b.x,dy=p.y-b.y;
     const distance=Math.hypot(dx,dy)||1;
     b.face=dx>0?1:-1;

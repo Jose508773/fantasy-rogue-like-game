@@ -129,7 +129,7 @@ def lich(f, cast, rage):
     gem(0, y+5, 5, light[3:])
     # Spiral staff with a suspended fire. The caster raises it over its head.
     x = 43+swing(f, 2, 0.65)
-    s = y+swing(f, 2, 1.2)-9*cast
+    s = y+swing(f, 2, 1.2)-round(9*cast)
     for j, color in enumerate('gTtGg'):
         line(x+j, s-15, x-7+j, s+41, color)
     for j in range(9):
@@ -141,7 +141,7 @@ def lich(f, cast, rage):
         spike(x+2+d*6, s-17, 7*d, -5, 4, 'GtT')
         line(x+2+d*10, s-21, x+2, s-11, 'Y')
     gem(x+2, s-14, 5, 'gTY')
-    fire(x+2, s-20, 16+5*cast, 6+cast, f, light)
+    fire(x+2, s-20, 16+round(5*cast), 6+cast, f, light)
     part(x-7, s+2, """
         ..BBBuuuuuUBb
         .buUUBBbbbbuUB
@@ -153,7 +153,7 @@ def lich(f, cast, rage):
         ....bbbBBbb
     """)
     x = -36+swing(f, 2)
-    s = y+4-17*cast+swing(f, 3, 2)
+    s = y+4-round(17*cast)+swing(f, 3, 2)
     polygon('2', (x-6,s+8), (x+6,s+6), (-20,y+9), (-28,y+21), (x-8,s+18))
     line(x-7, s+9, x+6, s+9, 'T')
     line(x-7, s+11, x+6, s+11, 't')
@@ -164,7 +164,7 @@ def lich(f, cast, rage):
         dot(u, v-1, 'U')
         dot(u+1, v+4, 'b')
     part(x-5, s+4, "BUBuuBUuUBu .bBBUUuUBb ..bbBuUBb")
-    fire(x, s-6, 11+5*cast, 6+cast, f+2, light)
+    fire(x, s-6, 11+round(5*cast), 6+cast, f+2, light)
     # Heavy hood, split jaw, crown
     polygon('1', (-20,y-14), (-15,y-37), (13,y-37), (20,y-14), (0,y+2))
     for d in (-1, 1):
@@ -655,11 +655,14 @@ def sheet():
     rows = [(model, cast, rage) for model in (lich, wyrm, king)
             for rage in (False, True) for cast in (False, True)]
     rows += [(model,False,False) for model in (lambda f, *_: goblin(f), merchant, shrine)]
+    # Each pair adds six steps from relaxed to fully raised, normal then enraged.
+    for actor in (lich,):
+        rows.extend((actor,None,rage) for rage in (False,True))
     atlas = [['.'] * 960 for _ in range(128*len(rows))]
     for row, (model, cast, rage) in enumerate(rows):
         for f in range(6):
             pixels.clear()
-            model(f, cast, rage)
+            model(f, (f+1)/6 if cast is None else cast, rage)
             if rage and model in (wyrm, king):
                 change = dict(zip('qQZoOfids', 'QZoOfFqQg'))
                 for point, color in pixels.items():
