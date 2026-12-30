@@ -835,7 +835,8 @@ class Run {
         s.a=angleTo(s,this.player);
         s.vx=Math.cos(s.a)*420; s.vy=Math.sin(s.a)*420;
         if(distance2(s,this.player)<(10+dt*420)**2) {
-          if(s.evolved) this.blast(s,60,s.damage,2,55,14);
+          if(s.evolved) this.blast(s,60,s.damage,'eclipse',55,14);
+          else this.impact('lunar',s,24,0.24);
           s.hits=0; continue;
         }
       }

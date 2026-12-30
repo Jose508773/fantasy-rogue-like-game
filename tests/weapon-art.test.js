@@ -132,3 +132,21 @@ test('Rune Axe and Titan Maul land at their original marks before any aftershock
     assert.equal(r.pending.length,0);
   }
 });
+
+test('Moon Disc catches have no area damage and each returning Eclipse detonates once',()=>{
+  for(const evo of [false,true]) {
+    const r=scene(14,evo);
+    r.enemies=[];
+    for(let i=0;i<34;i++)r.advanceShots(1/60);
+    assert.equal(r.shots.length,evo?2:1);
+    assert.ok(r.shots.every(s=>s.returning));
+    const atCatch=r.spawn(9,0,41);
+    const hp=atCatch.hp;
+    for(let i=0;i<40;i++)r.advanceShots(1/60);
+    assert.equal(r.shots.length,0);
+    const fx=r.fx.filter(f=>f.art);
+    assert.deepEqual(fx.map(f=>f.art),evo?['eclipse','eclipse']:['lunar']);
+    assert.equal(atCatch.hp<hp,evo);
+    assert.ok(fx.every(f=>f.radius===(evo?60:24)));
+  }
+});

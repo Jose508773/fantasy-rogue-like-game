@@ -413,6 +413,89 @@ def fracture(f, maul=False, echo=False):
     return s
 
 
+def moon(f, eclipse=False):
+    s = Sprite()
+    phase = tau*f/12
+    rim, light = ('ff8938','fff18a') if eclipse else ('37c5ff','e5ffff')
+    halo = 'a338ff' if eclipse else '2395ff'
+    s.glow(64,64,51,tint(halo,0.88))
+    for j in range(60):
+        u = j/60
+        for side in (-1,1):
+            y = 64+side*(13+sin(7*u-phase)*6)*(1-u)
+            s.dot(60-j,y,3,tint(halo,(1-u)*0.63))
+            s.put(60-j,y,tint(light,1-u))
+        if (j+5*f)%20==0:
+            s.dot(62-j,64+sin(j*3+phase)*14,2,tint(light))
+    if eclipse:
+        # Spinning solar prominences behind a black sun.
+        for i in range(9):
+            a = phase+tau*i/9
+            for j in range(15):
+                u = j/15
+                x,y = point(a+u*u*0.46,17+j*(0.94+0.25*sin(i*4+phase)))
+                s.dot(x,y,5*(1-u),tint(rim))
+                s.dot(x,y,3*(1-u),tint(light))
+        for radius,color in [(20,'ff7432'),(18,light),(15,'170637'),(12,'090516')]:
+            s.dot(64,64,radius,tint(color))
+        for i in range(130):
+            a = i*tau/130
+            x,y = 31*cos(a),8*sin(a)
+            if y>0 or abs(x)>19:
+                s.dot(64+x,64+y-0.32*x,2,tint('e664ff'))
+                s.put(64+x,64+y-0.32*x,tint('ffeaff'))
+        s.spark(*point(-phase,19),7,tint(light))
+    else:
+        # A moon cut out of a rotating steel disc. The inner star stays upright.
+        for y in range(-22,23):
+            for x in range(-22,23):
+                d = hypot(x,y)
+                gap = hypot(x-11*cos(phase),y-11*sin(phase))
+                if d<=22:
+                    if d>20 or gap<=16:
+                        color = '1a214f' if d<20 else rim
+                    else:
+                        color = light if d>16 else '8ed7ff' if gap>19 else '5681f9'
+                    s.put(64+x,64+y,tint(color))
+        s.spark(*point(phase,10),6,tint(light))
+        for j in range(45):
+            a = phase-0.8-0.056*j
+            s.dot(*point(a,26),2*(1-j/45),tint(light))
+    return s
+
+
+def moon_catch(f, eclipse=False):
+    s = Sprite()
+    t = f/11
+    fade = 1-t*t
+    if eclipse:
+        # The corona bursts out first, then curls back into the singularity.
+        r = 54-49*t*t
+        s.glow(64,64,62,tint('8b33ff',fade))
+        s.dot(64,64,r*0.62,tint('0e0426',0.8*fade))
+        for i in range(6):
+            for j in range(72):
+                u = j/72
+                a = i*tau/6+4*t+u*(1.65-0.5*u)
+                x,y = point(a,(1-0.74*u)*r)
+                s.dot(x,y,4*sin(pi*u),tint('ac36ff',fade*0.18))
+                s.dot(x,y,1.5*sin(pi*u),tint('ff8f55' if i%2 else 'ecbbff',fade))
+            s.spark(*point(i*tau/6+4*t,r),5,tint('fff0b6',fade))
+        if f>6:
+            s.stroke((64,64),(116,64),3,tint('ffbb62',fade))
+            s.stroke((64,64),(12,64),3,tint('ffbb62',fade))
+    else:
+        for i in range(5):
+            a = tau*i/5+1.3*t
+            s.spark(*point(a,14+34*t),round(8-6*t),tint('cfffff',fade))
+        s.glow(64,64,52,tint('6d9aff',fade))
+    for i in range(240):
+        a = i*tau/240
+        r = (9+45*(1-(1-t)**4)) if eclipse else 50-40*t
+        s.dot(*point(a,r),1,tint('ffbb60' if eclipse else '99edff',fade))
+    return s
+
+
 CLIPS = (
     slash, lambda f: slash(f, True),
     scythe, lambda f: scythe(f, 1), lambda f: scythe(f, 2), soul_cut,
@@ -421,6 +504,7 @@ CLIPS = (
     briar, lambda f: briar(f, True), brambles, lambda f: brambles(f, True),
     falling, lambda f: falling(f, True),
     fracture, lambda f: fracture(f, True), lambda f: fracture(f, True, True),
+    moon, lambda f: moon(f, True), moon_catch, lambda f: moon_catch(f, True),
 )
 
 

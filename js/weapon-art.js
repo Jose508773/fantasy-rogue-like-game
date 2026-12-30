@@ -23,6 +23,10 @@ const WeaponArt=(()=>{
     split:{row:17,light:'#ff922d',ground:true},
     crater:{row:18,light:'#27e4ff',ground:true},
     aftershock:{row:19,light:'#47d6ff',ground:true},
+    moon:{row:20,light:'#7fd4ff'},
+    blackSun:{row:21,light:'#bc47ff'},
+    lunar:{row:22,light:'#83daff'},
+    eclipse:{row:23,light:'#cd58ff',ground:true},
   };
 
   // Sprites have 10 pixels of headroom for light, sparks and flying debris.
@@ -75,6 +79,22 @@ const WeaponArt=(()=>{
     draw(maul?'maul':'axe',Math.floor(t*12),b.x,y,maul?35:30,(maul?-0.45:1.35)*(1-t));
   }
 
+  function disc(s) {
+    const spin=Math.floor(s.age*30)%12;
+    if(s.returning) {
+      gfx.save();
+      gfx.translate(Math.round(s.x),Math.round(s.y));
+      gfx.rotate(s.a);
+      const color=s.evolved?'#ef82ff':'#affdff';
+      for(let i=0;i<3;i++) {
+        const x=16+(spin+i*4)*2%24;
+        diamond(gfx,-x,Math.sin(x*0.3)*5,2-i*0.5,color);
+      }
+      gfx.restore();
+    }
+    draw(s.evolved?'blackSun':'moon',s.returning?(spin+6)%12:spin,s.x,s.y,s.evolved?29:26,s.a);
+  }
+
   function impact(f) {
     const frame=Math.min(11,Math.floor(f.age*12/f.duration));
     if(f.art==='chain') {
@@ -85,5 +105,5 @@ const WeaponArt=(()=>{
     draw(f.art,frame,f.x,f.y,f.radius,f.angle);
   }
 
-  return {clips,impact,blades,arrow,drop};
+  return {clips,impact,blades,arrow,drop,disc};
 })();
