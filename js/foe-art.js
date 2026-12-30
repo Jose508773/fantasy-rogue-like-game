@@ -5,6 +5,7 @@ const FoeArt=(()=>{
   // Kind, walking frames per second, seconds to settle on the ground.
   const roster=[
     [0,11,0.60],[3,7,0.73],[9,5,0.86],
+    [1,16,0.58],[6,13,0.77],[7,17,0.55],
   ];
   const styles=[];
   let rows=0,flash;
@@ -14,6 +15,10 @@ const FoeArt=(()=>{
   }
 
   function frame(e,t) {
+    if(e.kind===6) {
+      if(e.wind>0) return 6+Math.floor(5*(1-e.wind/0.38));
+      if(e.charge>0) return 11+Math.floor(7*(1-e.charge/0.4));
+    }
     // Five anticipation poses, seven striking and recovering, then the next stride.
     if(e.strike>0) return 11+Math.min(6,Math.floor((0.35-e.strike)*20+1e-6));
     const near=1-(e.range-e.r-7)/Math.max(9,e.speed*0.32);

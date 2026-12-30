@@ -137,10 +137,87 @@ def stomp(k,f,j,v):
     return 2*sin(a), 4*v+cos(2*a)
 
 
+def prowl(k,f,j,v):
+    a = f*tau/6
+    if k==1:
+        return 4*v+2*sin(a), 4*v-3*cos(a)
+    if k==6:
+        return 5*v, -4*v-1.5*sin(a)
+    return 4*v+cos(2*a), 2*v+sin(2*a)
+
+
+def beast(s,k,f,j,body):
+    if k==1:
+        for side in (-1,1):
+            x = 40+side*12
+            s.glow(x,33+3*cos(f),8,tint('cf37ff',0.32))
+        if 4<=j<=9:
+            for side in (-1,1):
+                arc(s,43,36,16,pi/2,side*1.8,'ec70fb',(10-j)/6)
+    elif k==6:
+        if 5<=j<10:
+            for i in range(3):
+                y = 29+5*i
+                s.stroke((28,y),(4+2*i,y+2),1,tint('aeceff',(10-j)/6))
+                arc(s,58,41,11+i*3,-1.4,1.7,'e0f5ff',(10-j)/5,1)
+        else:
+            debris(s,0.3+0.1*f,28,50,5,'b79180',20,9)
+    else:
+        for i in range(3):
+            s.put(27-2*i,44+2*sin(f+i),tint('98f262',0.83-i*0.21))
+        if j>=5:
+            debris(s,(j-5)/7,57,42,9,'b3ff44',18,14)
+    stamp(s,body)
+    if k==1 and 5<=j<=8:
+        for x in (45,49):
+            s.stroke((x,44),(x,49),1,tint('fff2d1'))
+    if k==7 and j>=4:
+        for x in (50,54):
+            s.stroke((x,45),(x+2,50),1,tint('dbff57'))
+
+
+def scatter(s,body,t,k,ground):
+    if k==1:
+        # The wings close, then split into a flight of little violet bats.
+        for i in range(6):
+            x = 40+round(31*sin(i*5)*t)
+            y = 38+round(7*cos(i*4)-t*(12+17*sin(i*7)**2))
+            for side in (-1,1):
+                h = round(4*sin(15*t+i))
+                s.stroke((x,y),(x+side*5,y+h),2,tint('a341db',1-t*t))
+                s.put(x+side,y-1,tint('ff81ef',1-t))
+        for (x,y),c in body.items():
+            s.put(40+x*(1-0.53*t),40+y*(1-0.58*t)+ground*t+abs(x)*0.28*t,
+                  tint(c,1-0.63*t))
+    elif k==6:
+        # The white spirit continues its last leap above the fallen wolf.
+        for (x,y),c in body.items():
+            s.put(40+x-6*t,40+y*(1-0.7*t)+ground*t,tint(c,1-0.58*t))
+        spirit = model(actors.wolf,2,22,0,0.7,11*t,-22*t)
+        for (x,y),c in spirit.items():
+            if c!='0c0917':
+                light = c in ('a2b6cd','d7edf4','ff5941','ffe979')
+                s.put(40+x,40+y,tint('d2faff' if light else '649ff9',0.8*sin(t*pi)))
+        for i in range(3):
+            s.stroke((28,42-i*3-20*t),(7,43-i*3-16*t),1,tint('a0eaff',sin(pi*t)))
+    else:
+        # Legs fold inward around the carapace as venom sprays out.
+        for (x,y),c in body.items():
+            leg = abs(x)>11 or y>4
+            v = min(1,t*1.5)
+            s.put(40+x*(1-0.57*v*leg),40+y*(1-v*0.55)+v*(ground-7*leg),
+                  tint(c,1-0.6*t))
+        debris(s,t,40,46,16,'8eff48',30,26)
+        s.glow(40,49,18,tint('74fc16',0.66*sin(pi*t)))
+
+
 MODELS = {
     0: (actors.skeleton,25,stomp,heavy,shatter),
     3: (actors.brute,37,stomp,heavy,shatter),
     9: (actors.golem,40,stomp,heavy,shatter),
+    1: (actors.bat,17,prowl,beast,scatter),
+    6: (actors.wolf,22,prowl,beast,scatter),
+    7: (actors.spider,17,prowl,beast,scatter),
 }
 
 

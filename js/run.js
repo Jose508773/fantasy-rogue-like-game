@@ -370,7 +370,7 @@ class Run {
       if(e.kind===threatRules.rot) journeyRules.poison(this,e);
       if(this.pull?.owner===e) this.pull=null;
     }
-    if(e.kind!==0&&e.kind!==3&&e.kind!==9) this.effect(6,e,e.elite?1.3:0.71);
+    if(![0,1,3,6,7,9].includes(e.kind)) this.effect(6,e,e.elite?1.3:0.71);
     if(e.major) {
       this.boss=null;
       this.state='slain'; this.dying={enemy:e,age:0};

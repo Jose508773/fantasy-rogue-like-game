@@ -264,11 +264,11 @@ def skeleton(f, strike=0):
     """)
 
 
-def bat(f):
+def bat(f, strike=0):
     # Each wing has two flexing joints and three scallops.
     y = -12+swing(f, 2, -1.57)
-    wrist = (-6, -4, 1, 4, 1, -4)[f]
-    tip = (-9, -8, -4, 2, 4, -3)[f]
+    wrist = (-6, -4, 1, 4, 1, -4)[f]-round(5*strike)
+    tip = (-9, -8, -4, 2, 4, -3)[f]-round(12*strike)
     for direction in (-1, 1):
         def p(x, height):
             return direction*x, y+height
@@ -739,10 +739,10 @@ def boss(f):
         dot(x, -18-i*4-age*3, 'oOfToR'[age])
 
 
-def wolf(f):
+def wolf(f, strike=0):
     # The back arches on the gather and flattens on the airborne stride.
     y = (0, -1, -2, -1, 0, 1)[f]
-    tail = -15+swing(f, 3, 1.2)
+    tail = -15+swing(f, 3, 1.2)+round(strike*5)
     polygon('s', (-8, y-11), (-14, y-13), (-19, tail-1), (-23, tail-5),
             (-22, tail), (-24, tail), (-19, tail+4), (-14, y-8), (-10, y-9))
     polygon('S', (-10, y-12), (-19, tail-2), (-22, tail-4), (-19, tail+1))
@@ -755,6 +755,9 @@ def wolf(f):
         root = 6 if front else -8
         x = root + (0, 5, 8, 1, -5, -7)[step]
         h = (-4, -3, -2, -1, -1, -3)[step]
+        if strike:
+            x += round(strike*(8 if front else -7))
+            h -= round(4*abs(strike))
         knee = root+(x-root)//2+(-1 if front else 2)
         polygon('d' if far else 's', (root-2, y-10), (root+2, y-10),
                 (knee+1, h-3), (knee-1, h-3))
@@ -799,7 +802,7 @@ def wolf(f):
     """)
 
 
-def spider(f):
+def spider(f, strike=0):
     y = (-1, 0, 0)[f%3]
     # Opposing groups of four legs alternate support. Each leg has a
     # raised knee, an almost black tapered foot and a toxic green band.
@@ -809,6 +812,9 @@ def spider(f):
             x = j*4-6
             tip = x+(2*j-3)*4+swing(phase, 2, 0.44)
             lift = max(0, swing(phase, 3, 1.57))
+            if j>=2:
+                tip += round(strike*6)
+                lift += round(8*max(-strike,0))
             h = -11-(3-j)+(side<0)-lift//2
             knee = tip + (3 if j<2 else -3)
             end = -1-lift-(side<0)
@@ -1828,7 +1834,8 @@ def armored(draw, tier):
             y=-12+swing(f,2,-1.57)
             stamp(-4,y-5,'..aAWA .aASaSS aAsSaSSsa sdssJSssd ds..s..sd')
             for side in [-1,1]:
-                stamp(side*7,y+(-6,-4,1,4,1,-4)[f]-3,'.aW aSSa sJsS .sd',side<0)
+                wrist = (-6,-4,1,4,1,-4)[f]-round(5*args[0] if args else 0)
+                stamp(side*7,y+wrist-3,'.aW aSSa sJsS .sd',side<0)
         elif draw is spider:
             y=(-1,0,0)[f%3]
             plate(-5,y-18)
