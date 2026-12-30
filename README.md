@@ -90,7 +90,7 @@ Quick Play uses the same enemies on a faster schedule. It keeps its five-minute 
 
 Open **How to Play → Enemies** to see the six new foes in game.
 
-Both modes start with one of these six in the opening group of 13. The first is usually a Rotting Corpse or Grave Sniper. The next specialist can arrive after 40 seconds in Standard or 20 seconds in Quick Play, provided the first one has fallen. As the night goes on, more can fight together and the other four types become more common. In the final quarter, they lead 80% of regular specialist groups on average.
+Both modes start with one specialist among 13 foes. The next group arrives after 40 seconds in Standard or 20 seconds in Quick Play. The gap shrinks to 2.5 seconds by the final quarter, with up to ten specialists in regular groups on the field. After the first third of a run, every third eligible group can bring a flanking Grave Sniper. Boss fights and the Pale Hunt suspend these groups.
 
 | Enemy | How to fight it |
 | --- | --- |

@@ -23,8 +23,8 @@ const Threats=(()=>{
   function pacing(r) {
     const progress=Math.min(1,r.time/(r.duration*0.75));
     return {
-      gap:r.quick?20-13*progress:40-32*progress,
-      limit:1+Math.floor(5*progress),
+      gap:2.5+((r.quick?20:40)-2.5)*(1-progress)**3,
+      limit:1+Math.floor(9*progress),
       hardChance:0.1+0.7*progress
     };
   }
@@ -44,6 +44,7 @@ const Threats=(()=>{
 
   function opening(r,x,y) {
     r.seenThreats=new Set();
+    r.flanks=0;
     const {gap,hardChance}=pacing(r);
     r.nextBand=gap;
     const e=r.spawn(pick(r,hardChance),x,y);
@@ -78,7 +79,13 @@ const Threats=(()=>{
     const {gap,limit,hardChance}=pacing(r);
     const count=r.enemies.filter(e=>e.kind>=sniper && e.kind<=weaver && e.hp>0).length;
     if(count>=limit || r.enemies.length>225) { r.nextBand=r.time+2; return; }
-    group(r,pick(r,hardChance),r.random()*Math.PI*2,limit-count);
+    const kind=pick(r,hardChance),a=r.random()*Math.PI*2;
+    const slots=limit-count;
+    // Reserve a slot for a sniper across the field from the group leader.
+    const flank=slots>1&&r.time>=r.duration/3&&++r.flanks%3===0&&kind!==sniper&&
+      r.enemies.filter(e=>e.kind===sniper&&e.hp>0).length<2;
+    group(r,kind,a,flank?slots-1:slots);
+    if(flank) r.spawn(sniper,...r.edge(a+Math.PI));
     r.nextBand=r.time+gap;
   }
 

@@ -19,6 +19,25 @@ function ready(r,kind,x,y) {
   return e;
 }
 
+test('late waves include much more frequent specialists and flanking snipers in both modes',()=>{
+  for(const mode of ['standard','quick']) {
+    const r=new Run(undefined,()=>0.2,mode);
+    r.seenThreats=new Set(threats.names.map((_,i)=>i+13));
+    r.enemies=[];
+    r.time=r.nextBand=r.duration*0.8;
+    for(let i=1;i<=6;i++) {
+      threats.waves(r);
+      assert.equal(r.nextBand-r.time,2.5);
+      assert.equal(r.enemies.some(e=>e.kind===threats.sniper),i%3===0);
+      r.time=r.nextBand;
+      r.enemies=[];
+    }
+    for(let i=0;i<10;i++) r.spawn(threats.knight,i*20,30);
+    threats.waves(r);
+    assert.equal(r.enemies.length,10);
+  }
+});
+
 test('the sniper leads a moving player, locks the warning, then pierces the crowd',()=>{
   for(const turn of [false,true]) {
     const r=arena();
