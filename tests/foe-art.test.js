@@ -151,3 +151,16 @@ for(const kind of [19,20,21]) test('miniboss '+kind+' holds its cast and release
   assert.equal(r.corpses[0].canRaise,false);
   assert.ok(r.drops.some(d=>d.rare));
 });
+
+test('the treasure goblin scatters cosmetic coins on hit but cannot harm or be raised',()=>{
+  const {r,e}=arena(12,3);
+  e.goblin=true;
+  r.player.inv=0;
+  r.advanceEnemies(1/60);
+  r.hit(e,1);
+  assert.equal(art.frame(e,0),11);
+  assert.equal(r.player.hp,r.player.max);
+  assert.equal(r.drops.length,0);
+  r.hit(e,1e6);
+  assert.equal(r.corpses[0].canRaise,false);
+});

@@ -10,6 +10,7 @@ const FoeArt=(()=>{
     [13,10,0.65],[15,7,0.85],[17,8,0.74],
     [14,7,0.79],[16,6,0.78],[18,9,0.72],
     [19,10,0.98],[20,13,0.89],[21,7,1.04],
+    [12,15,0.84],
   ];
   const styles=[];
   let rows=0,flash;
@@ -36,8 +37,8 @@ const FoeArt=(()=>{
     // Five anticipation poses, seven striking and recovering, then the next stride.
     if(e.strike>0) return 11+Math.min(6,Math.floor((0.35-e.strike)*20+1e-6));
     const near=1-(e.range-e.r-7)/Math.max(9,e.speed*0.32);
-    if(near>0) return 6+Math.min(4,Math.floor(near*5));
-    return Math.floor(t*styles[e.kind].rate+e.phase)%6;
+    if(near>0&&e.melee) return 6+Math.min(4,Math.floor(near*5));
+    return Math.floor(Math.max(0,t)*styles[e.kind].rate+e.phase)%6;
   }
 
   function pose(c,e,index,scale,hit=false) {

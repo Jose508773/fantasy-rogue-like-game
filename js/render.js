@@ -42,7 +42,8 @@ function chargeWarning(boss) {
 function drawFoe(e,t) {
   if(e.major) { BossArt.draw(gfx,e,t); return; }
   if(e.goblin) {
-    BossArt.goblin(gfx,e,t);
+    shadow(e.x,e.y+10,11);
+    FoeArt.draw(gfx,e,t,1);
     icon(gfx,17,e.x,e.y-22,13);
     box(gfx,e.x-14,e.y+15,28,3,ink);
     box(gfx,e.x-13,e.y+16,26*e.hp/e.max,1,gold);

@@ -547,6 +547,40 @@ def vanquish(s,body,t,k,ground):
             s.stroke((x,y),(x-3,y+10),2,tint('93faff',1-t))
 
 
+def flee(k,f,j,v):
+    return 4*v, -4*abs(sin(f*pi/3))-8*max(v,0)
+
+
+def coin(s,x,y,u,alpha):
+    r = 1+abs(cos(u))*2
+    s.stroke((x,y-2),(x,y+2),r,tint('bc5c18',alpha),r)
+    s.stroke((x,y-2),(x,y+1),r*0.7,tint('ffd637',alpha),r*0.7)
+    s.put(x,y-2,tint('fffde4',alpha))
+
+
+def purse(s,k,f,j,body):
+    stamp(s,body)
+    if j<0:
+        s.spark(31,33-f,1+f%3,tint('ffdb54'))
+    else:
+        for i in range(3):
+            t = max(0,(j-i)/10)
+            coin(s,30-(13+5*i)*t,35+14*t-21*sin(pi*t),t*8+i,min(1,3*(1-t)))
+
+
+def jackpot(s,body,t,k,ground):
+    for (x,y),c in body.items():
+        u = x+(6 if x>1 else -5)*t
+        v = y+(ground-y)*t
+        s.put(C+u,C+v,tint(c,1-0.85*t))
+    for i in range(12):
+        x = 40+32*cos(2.4*i)*t
+        y = 37+14*t*t-(12+19*sin(i*9)**2)*sin(pi*t)
+        coin(s,x,y,13*t+i,1-0.8*t*t)
+        if i%3==0 and t<0.86:
+            s.spark(x-3,y-3,3,tint('fff6ae'))
+
+
 MODELS = {
     0: (actors.skeleton,25,stomp,heavy,shatter),
     3: (actors.brute,37,stomp,heavy,shatter),
@@ -566,6 +600,7 @@ MODELS = {
     19: (actors.iron_tusk,37,guardian,menace,vanquish),
     20: (actors.cinder_widow,36,guardian,menace,vanquish),
     21: (actors.mourner,42,guardian,menace,vanquish),
+    12: (actors.goblin,0,flee,purse,jackpot),
 }
 
 

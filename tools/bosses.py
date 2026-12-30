@@ -8,7 +8,7 @@ The goblin, merchant and shrine use a row each at the end.
 from math import sin, cos, tau
 from pathlib import Path
 
-from actors import COLORS, pixels, dot, line, polygon, part, swing, save_png
+from actors import COLORS, pixels, dot, line, polygon, part, swing, save_png, goblin
 
 
 COLORS.update({
@@ -588,44 +588,6 @@ def sword(f, x, y, rage):
     gem(x+3, y-10, 5, 'RoF')
 
 
-def goblin(f, cast, rage):
-    y = (0,-1,0,0,-1,0)[f]
-    for d in (1,-1):
-        x = d*(2+swing(f, 3, 0.5))
-        h = 5-max(0,d*swing(f, 2, 2))
-        part(x-2,h,".xwxx .hHH .lHh .ltx .gxxx .xXXxz")
-    part(-13,y-7, """
-        ....Tt..Y
-        ....TtTtT
-        .....ggg
-        ...gXtztXg
-        ..GzztXxXXg
-        .GzztggXtXXg
-        .GztgTTgxXXxggghhh
-        gGttgTYTgXxwxXxlhhl
-        gGtxgTTgXxwwxxhllh
-        gXtxxxgxxxwwXxxHhx
-        .gXXxxxxxwwxxTtxx
-        ..ggwwwggggggTggg
-        ..........XxxwxXXx
-    """)
-    part(-7,y-11, """
-        ........hlllhl
-        ......hlLLLlllLh..l
-        L....hlLLLllllllhlL
-        lLlllLlllhhhlhhhhl
-        hlxXxlhhhHHhlHlllh
-        .hlXXlHHKYYHhHYFlL
-        ..hllhhHKKKhlllhlL
-        ...Thhhlllhlhhlhh
-        ...Y.hhUHHHHHHUlh
-        ......llUhhhhhUl
-        .......hhllllhh
-    """)
-    part(swing(f,2)-5,y+1,"hhlh lLLlh .llHHh .tTthhl ..hhlLL .Hhlllh")
-    dot(-8+swing(f,3),-10+f%3,'Y')
-
-
 def merchant(f, cast, rage):
     for d in (-1,1):
         for j, color in enumerate('wxzxw'):
@@ -692,7 +654,7 @@ def shrine(f, cast, rage):
 def sheet():
     rows = [(model, cast, rage) for model in (lich, wyrm, king)
             for rage in (False, True) for cast in (False, True)]
-    rows += [(model,False,False) for model in (goblin, merchant, shrine)]
+    rows += [(model,False,False) for model in (lambda f, *_: goblin(f), merchant, shrine)]
     atlas = [['.'] * 960 for _ in range(128*len(rows))]
     for row, (model, cast, rage) in enumerate(rows):
         for f in range(6):

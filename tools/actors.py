@@ -1399,7 +1399,8 @@ def chain_warden(f, strike=0):
     part(-17, y+16, 'sSSSSs saaSss dssdsd .didid')
     v = y+15+swing(f, 2)+round(8*min(0,strike))
     x = 12+round(5*strike)
-    line(11,y+14,x+2,v+2,'a')
+    if strike:
+        line(11,y+14,x+2,v+2,'a')
     part(x, v, 'sssaSs ssSaSSs dsSSsss .dddi')
     if strike>0.25:
         return
@@ -1787,6 +1788,47 @@ def hollow_seraph(f):
         ...tTt
         ....J
     ''')
+
+
+def goblin(f, strike=0):
+    y = (0,-1,0,0,-1,0)[f]
+    if strike:
+        polygon('H',(-5,y-4),(4,y-4),(2,6),(-5,6))
+        line(-6,0,4,2,'T')
+    for d in (1,-1):
+        x = d*(2+swing(f, 3, 0.5))
+        h = 5-max(0,d*swing(f, 2, 2))
+        part(x-2,h,".xwxx .hHH .lHh .ltx .gxxx .xXXxz")
+    part(-13-round(strike*4),y-7-round(5*abs(strike)), """
+        ....Tt..Y
+        ....TtTtT
+        .....ggg
+        ...gXtztXg
+        ..GzztXxXXg
+        .GzztggXtXXg
+        .GztgTTgxXXxggghhh
+        gGttgTYTgXxwxXxlhhl
+        gGtxgTTgXxwwxxhllh
+        gXtxxxgxxxwwXxxHhx
+        .gXXxxxxxwwxxTtxx
+        ..ggwwwggggggTggg
+        ..........XxxwxXXx
+    """)
+    part(-7,y-11, """
+        ........hlllhl
+        ......hlLLLlllLh..l
+        L....hlLLLllllllhlL
+        lLlllLlllhhhlhhhhl
+        hlxXxlhhhHHhlHlllh
+        .hlXXlHHKYYHhHYFlL
+        ..hllhhHKKKhlllhlL
+        ...Thhhlllhlhhlhh
+        ...Y.hhUHHHHHHUlh
+        ......llUhhhhhUl
+        .......hhllllhh
+    """)
+    part(swing(f,2)-5+round(5*strike),y+1-round(6*strike),"hhlh lLLlh .llHHh .tTthhl ..hhlLL .Hhlllh")
+    dot(-8+swing(f,3),-10+f%3,'Y')
 
 
 def armored(draw, tier):

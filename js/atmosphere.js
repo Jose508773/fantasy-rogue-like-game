@@ -3,7 +3,7 @@
 // Every animation follows the run clock. Pausing and revisiting a location
 // preserve the weather, and visual effects never consume gameplay randomness.
 window.Atmosphere = (() => {
-  const lights = new Map(), remains = new Map(), stains = [];
+  const lights = new Map(), stains = [];
   const mist = [], motes = [], mapMemory = new WeakMap();
   const spellColors = [
     '#ff392c','#ff6718','#9b38fb','#04ef92','#ffd436','#ffe980',
@@ -79,30 +79,14 @@ window.Atmosphere = (() => {
   }
 
   function corpse(c,d) {
-    if (!FoeArt.styles[d.kind] && !remains.has(d.row)) {
-      const body = canvas(64,64), g = body.getContext('2d');
-      g.drawImage(assets.actors,128,d.row*64,64,64,0,0,64,64);
-      g.globalCompositeOperation = 'source-atop';
-      box(g,0,0,64,64,'#14091e85');
-      remains.set(d.row,body);
+    const fade=Math.min(1,(3-d.age)*0.63);
+    if(fade<=0 || !FoeArt.styles[d.kind]) return;
+    if(d.kind!==12) {
+      const x=round(d.x), y=round(d.y+5);
+      c.globalAlpha=fade*0.73;
+      c.drawImage(stains[mod(x*13+y*19,stains.length)],x-24,y-16);
     }
-    const fade = Math.min(1,(3-d.age)*0.63);
-    if (fade<=0) return;
-    const x = round(d.x), y = round(d.y+5);
-    const mark = mod(x*13+y*19,stains.length);
-    c.globalAlpha = fade*0.73;
-    c.drawImage(stains[mark],x-24,y-16);
-    if (FoeArt.styles[d.kind]) {
-      FoeArt.remains(c,d,fade);
-      return;
-    }
-    c.save();
-    c.translate(x,y);
-    c.scale(d.face,0.67);
-    c.rotate(-Math.min(1,d.age*6+0.12)*1.54);
-    c.globalAlpha = fade*0.82;
-    c.drawImage(remains.get(d.row),-32,-60+(heights[d.row]||28)/2);
-    c.restore();
+    FoeArt.remains(c,d,fade);
   }
 
   function floor(c,r,left,top,w,h) {

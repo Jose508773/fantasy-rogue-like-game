@@ -243,13 +243,12 @@ window.BossArt = (() => {
   }
   function small(c,e,t,row) {
     enter(c,e);
-    shadow(c,row===12?10:19,row===12?11:23);
-    sprite(c,row,Math.floor(t*(row===12?12:7))%6,e.flash>0.065?0.6:0);
+    shadow(c,19,23);
+    sprite(c,row,Math.floor(t*7)%6,e.flash>0.065?0.6:0);
     c.restore();
   }
   return {
     draw, death,
-    goblin:(c,e,t)=>small(c,e,t,12),
     merchant:(c,e,t)=>small(c,e,t,13),
     shrine:(c,e,t)=>small(c,e,t,14)
   };
