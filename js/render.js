@@ -112,6 +112,9 @@ function drawMissile(s) {
     for(let i=4;i>0;i--) diamond(gfx,-6*i,0,6-i,s.evolved?'#b435fc8a':'#86d9ff6b');
     gfx.rotate(s.age*13);
     icon(gfx,s.evolved?32:22,0,0,s.evolved?26:21);
+  } else if(s.type===1) {
+    const frame=Math.floor(s.age*24)%8, size=s.evolved?100:76;
+    gfx.drawImage(assets.effects,96*frame,96*11,96,96,-size/2,-size/2,size,size);
   } else {
     const ice=s.type===0;
     for(let i=0;i<11;i++) {
@@ -199,6 +202,23 @@ function danger(r) {
     diamond(gfx,x,y,7,'#692538');diamond(gfx,x-2,y+2,4,'#ffeb8c');
   }
 }
+function drawEffect(f) {
+  const frame=Math.floor(f.age*Run.rates[f.row]);
+  if(f.toX!==undefined) {
+    let x=f.x,y=f.y;
+    for(let j=1;j<=7;j++) {
+      const offset=j===7?0:Math.sin(frame*7+j*37)*6;
+      const u=f.x+(f.toX-f.x)*j/7+offset,v=f.y+(f.toY-f.y)*j/7-offset;
+      line(gfx,x,y,u,v,frame<4?cream:gold);x=u;y=v;
+    }
+    return;
+  }
+  gfx.save(); gfx.translate(Math.round(f.x),Math.round(f.y));
+  gfx.rotate(f.angle); gfx.scale(f.scale,f.scale);
+  gfx.drawImage(assets.effects,96*frame,96*f.row,96,96,-48,f.row===4?-76:-48,96,96);
+  gfx.restore();
+}
+function elementalBurst(f) { return f.row===1||f.row===10; }
 function drawField(r) {
   const t=r.time,p=r.player,w=field.width,h=field.height;
   const l=Math.round(p.x-w/2+r.shake*Math.sin(t*271));
@@ -229,6 +249,8 @@ function drawField(r) {
     }
     gfx.restore();
   }
+  // Keep the knight visible even when several bursts land at point-blank range.
+  for(const f of r.fx) if(elementalBurst(f)) drawEffect(f);
   for(const s of r.shots) if(s.hits>0&&s.type!==2) drawMissile(s);
   drawHero(p,t);
   Atmosphere.equipment(gfx,r);
@@ -260,22 +282,7 @@ function drawField(r) {
     gfx.save(); gfx.translate(p.x+radius*Math.cos(a),p.y+radius*Math.sin(a));
     gfx.rotate(-1+a);icon(gfx,sign===1?3:27,0,0,22);gfx.restore();
   }
-  for(const f of r.fx) {
-    const frame=Math.floor(f.age*Run.rates[f.row]);
-    if(f.toX!==undefined) {
-      let x=f.x,y=f.y;
-      for(let j=1;j<=7;j++) {
-        const offset=j===7?0:Math.sin(frame*7+j*37)*6;
-        const u=f.x+(f.toX-f.x)*j/7+offset,v=f.y+(f.toY-f.y)*j/7-offset;
-        line(gfx,x,y,u,v,frame<4?cream:gold);x=u;y=v;
-      }
-      continue;
-    }
-    gfx.save(); gfx.translate(Math.round(f.x),Math.round(f.y));
-    gfx.rotate(f.angle); gfx.scale(f.scale,f.scale);
-    gfx.drawImage(assets.effects,96*frame,96*f.row,96,96,-48,f.row===4?-76:-48,96,96);
-    gfx.restore();
-  }
+  for(const f of r.fx) if(!elementalBurst(f)) drawEffect(f);
   danger(r);
   for(const s of r.shots) if(s.hits>0&&s.type===2) drawMissile(s);
   for(const d of r.dust) {

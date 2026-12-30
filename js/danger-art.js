@@ -157,6 +157,16 @@ const DangerArt=(()=>{
     const ice=f.weapon===1,d=f.radius;
     gfx.save();
     gfx.translate(Math.round(f.x),Math.round(f.y));
+    if(!ice) {
+      // 8 frames of impact, two 16-frame cycles, then 8 frames of decay.
+      // Read the live timer so the pulse stays aligned with damage ticks.
+      const tick=Math.min(47,Math.floor((3-f.remaining)*16+1e-7));
+      const frame=tick>=24?tick-16:tick;
+      gfx.globalAlpha=Math.min(0.92,2*f.remaining);
+      gfx.drawImage(assets.fields,128*(frame%8),128*Math.floor(frame/8),128,128,-64,-64,128,128);
+      gfx.restore();
+      return;
+    }
     gfx.globalAlpha=Math.min(0.84,f.remaining*2);
     gfx.beginPath();gfx.arc(0,0,d,0,TAU);
     gfx.fillStyle=ice?'#42c5ff38':'#ff501c36';gfx.fill();

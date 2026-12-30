@@ -169,12 +169,13 @@ For a portable copy, run `python tools/build.py`. This creates `Duskspire.html` 
 
 ### Sprite sheets
 
-[Character models](tools/actors.py) and [bosses](tools/bosses.py) are assembled from pixel-art parts with animated poses. [Effects and icons](tools/effects.py) use their own drawing routines. Run the following from the repository root to rebuild the four sheets with Python 3 and run the simulation and frame loop tests with Node.js 20 or later.
+[Character models](tools/actors.py) and [bosses](tools/bosses.py) are assembled from pixel-art parts with animated poses. [Effects and icons](tools/effects.py) and [spell remnants](tools/fields.py) use their own drawing routines. Run the following from the repository root to rebuild the sheets with Python 3 and run the simulation and frame loop tests with Node.js 20 or later.
 
 ```sh
 python tools/actors.py
 python tools/bosses.py
 python tools/effects.py
+python tools/fields.py
 node --test
 ```
 
@@ -182,7 +183,8 @@ node --test
 | --- | --- | --- |
 | [actors.png](assets/actors.png) | 6 × 42 at 64 × 64 px | Knight idle, run and slash, skeleton, bat, shade, brute, mage, king, wolf, spider, eye, golem, lich, sniper, necromancer, chain warden, rotting corpse, shield knight, soul weaver, Iron Tusk, Cinder Widow, Mourning Siren, Hollow Seraph and two armor tiers for nine foes. Feet anchored at (32, 60). |
 | [bosses.png](assets/bosses.png) | 6 × 15 at 160 × 128 px | Grave Lich, Ash Wyrm and Spire King each have idle, casting, enraged and enraged casting rows. The last three rows contain the goblin, merchant and shrine. |
-| [effects.png](assets/effects.png) | 8 × 11 at 96 × 96 px | Sword arc, blast, magic hit, mist, lightning, level-up, smoke, blood, holy wave, axe slam and ice nova. Lightning lands at (48, 76). Other effects use the center. |
+| [effects.png](assets/effects.png) | 8 × 12 at 96 × 96 px | Sword arc, blast, magic hit, mist, lightning, level-up, smoke, blood, holy wave, axe slam, ice nova and fireball. Lightning lands at (48, 76). Other effects use the center. |
+| [fields.png](assets/fields.png) | 8 × 4 at 128 × 128 px | Hellstorm's impact, molten ground, rising embers and cooling flames. |
 | [icons.png](assets/icons.png) | 36 × 1 at 24 × 24 px | Equipment, treasure, crystals, interface symbols, evolutions, the boss chest and Frost seal. |
 
 The title illustration was created with OpenAI image generation and the five original instrumental tracks with Sound. The gameplay preview was captured from the game.

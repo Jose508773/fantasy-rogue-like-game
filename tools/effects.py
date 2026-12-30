@@ -951,41 +951,71 @@ def slash(f):
 
 
 def explosion(f):
-    sprite = Sprite()
-    radius = (8, 18, 30, 36, 40, 42, 44, 46)[f]
-    sprite.glow(48, 48, radius, rgba("ff4006", (240, 233, 195, 144, 84, 49, 22, 8)[f]))
-    if f < 5:
-        rng = random.Random(44)
-        for _ in range(19):
-            a = rng.random() * math.tau
-            d = rng.uniform(0.75, 1.13) * radius
-            sprite.stroke(polar(a, radius * 0.39), polar(a, d), 5 - f, rgba("ff7426"))
-    rng = random.Random(231)
-    clouds = []
-    for i in range(19):
-        a = i * math.tau / 19 + rng.uniform(-0.13, 0.13)
-        d = radius * rng.uniform(0.31, 0.72)
-        x, y = polar(a, d)
-        r = rng.uniform(0.55, 1.35) * (4, 7, 10, 11, 10, 8, 5, 2)[f]
-        clouds.append((x, y - max(0, f - 2) * 1.75, r, rng.uniform(-2, 2)))
-    colors = (("f33916", "ff901c", "ffdb4c", "ffffbd"),
-              ("ad1622", "ff5916", "ff9f18", "fff884"),
-              ("781a2a", "e73614", "ff7f18", "ffe04c"),
-              ("481c33", "a62a2c", "ff5916", "ffbc27"),
-              ("362035", "603046", "b93d27", "ff8322"),
-              ("302036", "503047", "8c3535", "d75627"),
-              ("291e37", "402740", "503048", "82323d"),
-              ("39263e", "402740", "503048", "603444"))[f]
-    for level, color in enumerate(colors):
-        for x, y, r, dx in clouds:
-            sprite.dot(x + dx * level * 0.5, y - level * 0.79, r * (1 - level * 0.22),
-                       rgba(color, 130 if f == 7 else 255))
+    """White-hot flash, rolling flame front, then outward streaks and cinders."""
+    s = Sprite()
+    radius = (10, 21, 31, 37, 40, 42, 43, 44)[f]
+    core = (0, 0, 4, 14, 23, 32, 38, 43)[f]
+    power = (1, 1, 1, 0.93, 0.76, 0.56, 0.34, 0.14)[f]
+    s.glow(48, 48, min(48, radius*1.6), rgba('ff4606', round(230*power)))
+    for y in range(96):
+        for x in range(96):
+            d = math.hypot(x-48, y-48)
+            a = math.atan2(y-48, x-48)
+            # A ragged silhouette breaks into smaller twisting tongues.
+            twist = a+0.52*(1-d/radius)+f*0.043
+            billow = math.sin(7*twist)+0.6*math.cos(18*twist+f*0.7)
+            ripple = math.sin(29*twist+math.cos(a*11)+f)
+            lip = radius*(0.88+0.11*billow+0.05*ripple)
+            if d > lip or d < core+billow*4:
+                continue
+            v = (lip-d)/radius + 0.065*math.sin(a*11+d/3-f)
+            if f >= 4 and v < (f-4)*0.043:
+                continue
+            color = ('b8152c' if v < 0.035 else 'ff3f12' if v < 0.11 else
+                     'ff8411' if v < 0.24 else 'ffdc35' if v < 0.37 else 'fffac2')
+            s.put(x, y, rgba(color, round(246*power)))
+    # A broken shock wave and fast sparks travel beyond the flame.
+    rng = random.Random(105)
+    for i in range(17):
+        a = i*math.tau/17+rng.uniform(-0.08, 0.08)
+        d = min(46, (radius+8)*rng.uniform(0.94, 1.08))
+        for j in range(rng.randint(4, 16)):
+            pos = polar(a+j*0.017+f*0.046, d-j*0.13)
+            s.put(*pos, rgba('ffb42e', round((225-j*11)*power)))
+        if f < 6:
+            s.stroke(polar(a, radius*0.69), polar(a, d-2), 1.8*power,
+                     rgba('fff9a8' if f <= 2 else 'ffae1b', round(255*power)))
     if f < 4:
-        sprite.dot(48, 48, (8, 14, 17, 12)[f], rgba(colors[3]))
-        sprite.spark(48, 47, (10, 19, 20, 7)[f], rgba("ffffbd"))
-    particles(sprite, f, 320, 46, rgba("ffb220"), 47)
-    particles(sprite, f, 321, 29, rgba("f6511d"), 41, (48, 48 - f))
-    return sprite
+        s.spark(48, 48, (14, 25, 22, 10)[f], rgba('ffffe8'))
+    particles(s, f, 320, 56, rgba("ffdc50"), 47)
+    particles(s, f, 321, 32, rgba("ff5310"), 44, (48, 48-f))
+    return s
+
+
+def fireball(f):
+    """A rotating hot core sheds ribbons and sparks along the flight path."""
+    s = Sprite()
+    t = f*math.tau/8
+    s.glow(48, 48, 23, rgba('ff320a', 203))
+    for i in range(44):
+        u = i/44
+        y = 48+math.sin(10*u-t)*u*5
+        r = (1-u)*(10+3*math.sin(11*u-2*t))
+        for j in range(-round(r), round(r)+1):
+            heat = abs(j)/(r+0.5)+u*0.86
+            color = 'ff3d09' if heat > 0.92 else 'ff9a0c' if heat > 0.6 else 'ffeb5b'
+            s.put(48-i, y+j, rgba(color, round(245*(1-u*u))))
+        for side in (-1, 1):
+            s.put(48-i, y+side*(11-7*u+math.cos(17*u-t)), rgba('ff7721', round(218*(1-u))))
+    for r, color in ((10, 'ff4613'), (8, 'ff9619'), (6, 'ffdb1f'), (4, 'ffffce')):
+        s.dot(48+(10-r)/3, 48, r, rgba(color))
+    for i in range(15):
+        v = (i*0.391+f/8)%1
+        x, y = 49-43*v, 48+(-1)**i*(5+6*math.sin(i*11+v*2))
+        s.dot(x, y, 1-v, rgba('fff789' if i%3 else 'ff530f', round(255*(1-v))))
+    for j in range(15):
+        s.put(*polar(t+j*0.064, 9), WHITE)
+    return s
 
 
 def arcane_hit(f):
@@ -1237,7 +1267,7 @@ def ice_nova(f):
 
 
 EFFECTS = (slash, explosion, arcane_hit, poison, lightning, level_up,
-           death, blood, holy_wave, axe_slam, ice_nova)
+           death, blood, holy_wave, axe_slam, ice_nova, fireball)
 
 
 def effect_sheet():
