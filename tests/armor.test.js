@@ -3,6 +3,26 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {Run}=require('../js/run.js');
 
+test('the 10:00 trade cannot pause before the gold armor and fire terrain appear',()=>{
+  const r=new Run(undefined,()=>0.5);
+  r.enemies=[];r.items.fill(0);r.schedule=[];
+  r.spawnDelay=r.nextRush=r.nextElite=r.nextBoss=r.nextBand=Infinity;
+  r.player.inv=1000;
+  r.nextEvent=600;
+  r.eventQueue=['merchant'];
+  const skeleton=r.spawn(0,120,0);
+  skeleton.speed=0;
+  for(let i=0;i<600*60-1;i++) r.update(1/60);
+  assert.equal(r.state,'play');
+  assert.equal(skeleton.armor,1);
+  assert.equal(r.terrain,'blight');
+  r.update(1/60);
+  assert.equal(r.state,'event');
+  assert.equal(r.time,600);
+  assert.equal(skeleton.armor,2);
+  assert.equal(r.terrain,'fire');
+});
+
 test('both armor tiers apply once to living troops and later spawns without upgrading bosses',()=>{
   for(const mode of ['standard','quick']) {
     const r=new Run(undefined,()=>0.5,mode);

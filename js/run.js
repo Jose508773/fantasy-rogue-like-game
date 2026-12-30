@@ -885,7 +885,10 @@ class Run {
     }
     if(this.state!=='play') return;
     if(this.stop>0) { this.stop-=dt; return; }
-    this.time+=dt;
+    // Correct tiny fixed-step drift before any system reads the clock. A trade
+    // can pause this very frame, so armor, chapters and events must agree.
+    const time=this.time+dt, second=Math.round(time);
+    this.time=Math.abs(time-second)<1e-7?second:time;
     this.decay(dt);
     const p=this.player;
     if(this.items[6]&&p.hp<p.max&&this.event?.type!=='hunt') {
