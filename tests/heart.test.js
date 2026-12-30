@@ -1,0 +1,37 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {Run}=require('../js/run.js');
+
+test('Bloodstone regenerates on live time by rank, respects the cap and the Pale Hunt',()=>{
+  const r=new Run();
+  r.enemies=[];
+  r.spawnDelay=r.nextRush=r.nextBand=r.nextEvent=Infinity;
+  const step=frames=>{for(let j=0;j<frames;j++)r.update(1/60);};
+  r.player.hp=60;
+  step(360);
+  assert.equal(r.player.hp,60);
+  r.rankUp(6);
+  step(359);
+  assert.equal(r.player.hp,84);
+  r.state='draft';
+  step(100);
+  r.state='play';
+  step(1);
+  assert.equal(r.player.hp,85);
+  for(let j=0;j<4;j++)r.rankUp(6);
+  step(120);
+  assert.equal(r.player.hp,182);
+  assert.equal(r.report.healed,122);
+  r.event={type:'hunt',remaining:45,next:0};
+  step(240);
+  assert.equal(r.player.hp,182);
+  r.event=null;
+  r.player.hp=r.player.max;
+  step(121);
+  r.player.hp--;
+  step(119);
+  assert.equal(r.player.hp,219);
+  step(1);
+  assert.equal(r.player.hp,220);
+});

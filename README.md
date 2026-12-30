@@ -26,7 +26,7 @@ Weapons attack automatically. Dash in your direction of travel to slip through e
 ## Build a loadout
 
 - Blue, green and purple crystals grant 1, 3 and 7 experience. A glowing magnet gathers loose crystals. Potions heal 18 HP and can drop at most once every 12 seconds. In Standard, the gap grows to 20 seconds at 05:00 and 30 seconds at 10:00.
-- Bloodstone adds 24 maximum HP and heals 24 HP per rank. Blood cleaver can drain 1 HP every two seconds. The merchant still offers a 60 HP draught for 8 gold.
+- Bloodstone, the heart relic, adds 24 maximum HP and heals 24 HP per rank. It also restores 1 HP every 6 seconds at rank one, improving to every 2 seconds at rank five. The Pale Hunt seals this healing. Blood cleaver can drain 1 HP every two seconds. The merchant still offers a 60 HP draught for 8 gold.
 - Upgrade ten weapons and six relics through five ranks each. Choose gear on level-up or find one of the four gold road chests for a free choice. You have three rerolls per run.
 - Defeat a miniboss or major boss to earn a red **boss chest**. Each grants one random upgrade to gear you already own. Major bosses also grant a unique legendary relic. Follow the chest compass to collect your reward. Open the King's chest on the victory screen.
 - Watch the minimap for red enemy dots, boss skulls, gold and red chests, and the green treasure goblin. Dark areas are unexplored. Torches, glowing spells and golden critical hits light up the battlefield.

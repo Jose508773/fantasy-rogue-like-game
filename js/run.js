@@ -19,7 +19,7 @@ const gear = [
   ['Soul reaper', 'Scythes circle your knight.', n => `${n} blade${n===1?'':'s'}, ${11 + n*4} damage`],
   ['Storm call', 'Strikes scattered foes with lightning.', n => `${n+1} targets, ${26 + n*10} damage`],
   ['Blight mist', 'Poisons all foes in a pulse.', n => `${8 + n*5} damage, ${57 + n*9} radius`],
-  ['Bloodstone', 'Raises health and heals you.', n => `+${n*24} max HP, heal 24`],
+  ['Bloodstone', 'Heal 24 HP now, then slowly regenerate.', n => `+${n*24} max HP, +1 HP every ${7-n}s`],
   ['Thorn plate', 'Blocks damage and reflects hits.', n => `Block ${n*8}%, reflect ${n*20}`],
   ['Wind boots', 'Increases movement speed.', n => `+${n*10}% move speed`],
   ['Iron fist', 'Strengthens every weapon.', n => `+${n*14}% damage`],
@@ -91,6 +91,7 @@ class Run {
     this.reward = null;
     this.kingChest = null;
     this.lastDrain = -2;
+    this.regen=0;
     this.nextPotion = 0;
     this.rerolls = 3;
     this.state = 'play';
@@ -794,6 +795,15 @@ class Run {
     this.time+=dt;
     this.decay(dt);
     const p=this.player;
+    if(this.items[6]&&p.hp<p.max&&this.event?.type!=='hunt') {
+      const interval=7-this.items[6];
+      this.regen+=dt;
+      if(this.regen+1e-8>=interval) {
+        const ticks=Math.floor((this.regen+1e-8)/interval);
+        this.regen-=ticks*interval;
+        this.heal(ticks);
+      }
+    } else this.regen=0;
     p.inv-=dt; p.swing-=dt; p.recovery-=dt; p.red-=dt;
     p.move=!!(x||y);
     if(p.dash>0) {
