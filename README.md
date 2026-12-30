@@ -131,8 +131,8 @@ Reach **rank five** with a weapon and carry its partner relic at **any rank**. Y
 | Weapon | Relic | Evolution | New attack |
 | --- | --- | --- | --- |
 | Duskblade | Bloodstone | Blood cleaver | A full-circle slash restores health on kills |
-| Frost lance | Sands of time | Winter crown | Three lances burst into ice novas |
-| Cinder orb | Iron fist | Hellstorm | A spread of three explosive meteors |
+| Frost lance | Sands of time | Winter crown | Three piercing lances burst into ice novas that leave slowing, damaging ice for 3 seconds |
+| Cinder orb | Iron fist | Hellstorm | Three explosive meteors leave damaging fire for 3 seconds |
 | Soul reaper | Wind boots | Death halo | Two rings of scythes counter-rotate |
 | Storm call | Lodestar | Skybreaker | Lightning arcs to additional foes |
 | Blight mist | Thorn plate | Plague bloom | A lingering field pulses three more times |
@@ -140,6 +140,8 @@ Reach **rank five** with a weapon and carry its partner relic at **any rank**. Y
 | Rune axe | Iron fist | Titan maul | Twin impacts trigger aftershocks |
 | Moon disc | Lodestar | Eclipse | A pair of returning discs detonate |
 | Sun bell | Sands of time | Dawn choir | Three expanding holy waves repel enemies |
+
+Hellstorm and Winter crown detonate on impact or at the aimed distance if they miss. Their circles have four mint diamonds on the rim. They are safe to stand in and damage enemies every half second. Fire and ice stack with each other, but overlapping circles of the same element share a damage tick.
 
 If no pair is ready, the chest adds one rank to a random owned item below rank five. If every equipped item is maxed, it adds 15% mastery damage to a random owned weapon. Regular level-ups and road chests restore 18 HP once all 16 items reach rank five.
 

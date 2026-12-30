@@ -34,8 +34,8 @@ const gear = [
 const weapons=[0,1,2,3,4,5,12,13,14,15];
 const evolutions={
   0: [6,24,'Blood cleaver','A full circle slash drains life.'],
-  1: [10,25,'Winter crown','Three lances burst into ice novas.'],
-  2: [9,26,'Hellstorm','A volley of three explosive meteors.'],
+  1: [10,25,'Winter crown','Three novas leave slowing ice for 3s.'],
+  2: [9,26,'Hellstorm','Three meteors leave burning ground for 3s.'],
   3: [8,27,'Death halo','Two rings spin in opposite directions.'],
   4: [11,28,'Skybreaker','Lightning arcs to extra targets.'],
   5: [7,29,'Plague bloom','Pulses leave a toxic field behind.'],
@@ -107,6 +107,7 @@ class Run {
     this.evolved = Array(gear.length).fill(false);
     this.mastery = Array(gear.length).fill(0);
     this.pending = [];
+    this.fields=[];
     this.reward = null;
     this.kingChest = null;
     this.lastDrain = -2;
@@ -685,12 +686,16 @@ class Run {
         }
         this.cool[id]=0.68-n*0.054; this.sound('slash');
       } else if(id===1) {
-        for(const da of evo?[-0.39,0,0.39]:[0])
-          this.projectile(p,a+da,312,0,damage(17+n*9),n+2,n,evo);
+        for(const da of evo?[-0.39,0,0.39]:[0]) {
+          const s=this.projectile(p,a+da,312,0,damage(17+n*9),n+2,n,evo);
+          if(evo) s.fuse=Math.max(96,Math.sqrt(best)+12)/312;
+        }
         this.cool[id]=1-n*0.082; this.sound('ice');
       } else if(id===2) {
-        for(const da of evo?[-0.56,0,0.56]:[0])
-          this.projectile(p,a+da,216,1,damage(25+n*12),1,n,evo);
+        for(const da of evo?[-0.56,0,0.56]:[0]) {
+          const s=this.projectile(p,a+da,216,1,damage(25+n*12),1,n,evo);
+          if(evo) s.fuse=Math.max(96,Math.sqrt(best)+12)/216;
+        }
         this.cool[id]=1.79-n*0.13;
       } else if(id===4) {
         const list=this.enemies.filter(e=>e.hp>0&&distance2(p,e)<240**2)
@@ -742,6 +747,40 @@ class Run {
       this.cool[id]*=attackDelay;
     }
   }
+  burst(s,at) {
+    const ice=s.type===0,weapon=ice?1:2,radius=ice?43:36+s.rank*5;
+    s.burst=true;
+    this.blast(at,radius,s.damage*(ice?0.5:1),ice?10:1,ice?0:98,weapon);
+    if(ice) {
+      for(const e of this.enemies) if(distance2(at,e)<(radius+e.r)**2) e.slow=2.2;
+    } else {
+      s.hits=0;
+      this.sound('boom');
+    }
+    if(s.evolved) this.fields.push({x:at.x,y:at.y,weapon,radius:ice?43:49,
+      damage:s.damage*(ice?0.15:0.22),remaining:3,next:0.5});
+  }
+  advanceFields(dt) {
+    // These areas only query enemies. Hostile terrain lives in Journey.zones.
+    if(!this.fields.length) return;
+    for(const f of this.fields) {
+      f.remaining-=dt;
+      f.next-=dt;
+      if(f.next>1e-8) continue;
+      f.next+=0.5;
+      const key=f.weapon===1?'iceUntil':'fireUntil';
+      for(const e of this.enemies) {
+        if(e.hp<=0||e[key]>this.time+1e-8||distance2(e,f)>(e.r+f.radius)**2) continue;
+        // Two overlapping circles of the same element share one tick.
+        if(this.hit(e,f.damage,0,false,f,f.weapon)) {
+          e[key]=this.time+0.5;
+          if(f.weapon===1) e.slow=Math.max(e.slow,0.8);
+        }
+        if(this.state!=='play') return;
+      }
+    }
+    this.fields=this.fields.filter(f=>f.remaining>1e-8);
+  }
   advanceShots(dt) {
     for(const s of this.shots) {
       if(this.state!=='play') break;
@@ -770,13 +809,9 @@ class Run {
         if(s.type===0) {
           const landed=this.hit(e,s.damage,56,true,s,1);
           if(landed) { e.slow=1.8; this.sparks(e,'#76faff',6); }
-          if(landed && s.evolved && s.touched.size===1) {
-            this.blast(e,43,s.damage*0.5,10,0,1);
-            for(const b of this.enemies) if(distance2(e,b)<(43+b.r)**2) b.slow=2.2;
-          }
+          if(landed && s.evolved && !s.burst) this.burst(s,e);
         } else if(s.type===1) {
-          const radius=36+s.rank*5;
-          this.blast(s,radius,s.damage,1,98,2); this.sound('boom');
+          this.burst(s,s);
         } else if(s.type===3) {
           if(this.hit(e,s.damage,36,true,s,12) && s.evolved) e.slow=1.5;
           this.sparks(s,'#7ef896',4,48);
@@ -785,6 +820,10 @@ class Run {
         }
         if(s.hits<=0) break;
       }
+      // Side shots that miss still detonate at the aimed distance. A lance
+      // continues piercing after its first nova without dropping more ice.
+      if(s.evolved && s.type<=1 && !s.burst && (s.hits<=0||s.age>=(s.fuse??1.8)))
+        this.burst(s,s);
     }
     this.shots=this.shots.filter(s=>s.hits>0 && s.age<(s.type===2?5:1.8));
   }
@@ -849,6 +888,8 @@ class Run {
     eventRules.tick(this,dt);
     if(this.state!=='play') return;
     this.advanceBlasts(dt);
+    if(this.state!=='play') return;
+    this.advanceFields(dt);
     if(this.state!=='play') return;
     this.attack(dt);
     if(this.state!=='play') return;

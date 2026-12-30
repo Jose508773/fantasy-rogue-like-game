@@ -153,7 +153,33 @@ const DangerArt=(()=>{
     gfx.restore();
   }
 
+  function friendly(f,t) {
+    const ice=f.weapon===1,d=f.radius;
+    gfx.save();
+    gfx.translate(Math.round(f.x),Math.round(f.y));
+    gfx.globalAlpha=Math.min(0.84,f.remaining*2);
+    gfx.beginPath();gfx.arc(0,0,d,0,TAU);
+    gfx.fillStyle=ice?'#42c5ff38':'#ff501c36';gfx.fill();
+    gfx.strokeStyle=ice?'#9efaff':'#ffc363';gfx.lineWidth=1;gfx.stroke();
+    for(let i=0;i<12;i++) {
+      const a=i*TAU/12;
+      const x=d*Math.cos(a),y=d*Math.sin(a);
+      if(i%3===0) {
+        diamond(gfx,x,y,3,'#31223a');
+        diamond(gfx,x,y,2,'#75ffdb');
+      }
+      const u=x*0.81,v=y*0.81;
+      if(ice) {
+        const h=6+3*Math.sin(i+t*4);
+        line(gfx,u-2,v,u,v-h,'#deffff');
+        line(gfx,u+1,v,u,v-h,'#52b5ff');
+        diamond(gfx,u*0.61,v*0.61,1,'#9affff');
+      } else flame(u,v,t,6+i%4);
+    }
+    gfx.restore();
+  }
   function floor(r) {
+    for(const f of r.fields) friendly(f,r.time);
     if(r.ring) ring(r.ring,r.time);
     for(const z of r.zones) ground(z,r.time);
   }
