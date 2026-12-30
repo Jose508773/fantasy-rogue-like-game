@@ -110,3 +110,24 @@ test('Shield Knight braces and keeps the shield aligned on a blocked hit',()=>{
   r.advanceEnemies(0.2);
   assert.equal(art.frame(e,0),15);
 });
+
+test('raising bodies, weaving beams and bursting into poison retain their timing',()=>{
+  for(const k of [14,18]) {
+    const {r,e}=arena(k,120);
+    const minion=r.spawn(0,68,0);
+    if(k===14) r.hit(minion,1e6);
+    else r.spawn(3,128,28);
+    e.next=0;
+    r.advanceEnemies(1/60);
+    assert.equal(art.frame(e,0),6);
+    for(let i=0;i<52;i++) r.advanceEnemies(1/60);
+    assert.ok(art.frame(e,0)>=11);
+    if(k===14) assert.ok(r.enemies.some(b=>b.raised));
+    else assert.ok(e.link.warmup<=0);
+  }
+  const {r,e}=arena(16,12);
+  r.advanceEnemies(1/60);
+  assert.equal(art.frame(e,0),11);
+  r.hit(e,1e6);
+  assert.equal(r.zones[0].wait,art.styles[16].death);
+});

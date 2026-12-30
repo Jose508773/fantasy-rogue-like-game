@@ -3,7 +3,7 @@
 Each 80 px cell is centered on the hitbox. The armored versions use the
 same moving joints as the unarmored actor, with metal fitted before effects.
 """
-from math import cos, sin, pi, tau, hypot
+from math import atan2, cos, sin, pi, tau
 import actors
 from effects import OUT, Sprite, png, rgba
 
@@ -374,6 +374,85 @@ def rout(s,body,t,k,ground):
         debris(s,t,42,49,14,'9ee7ff',30,32)
 
 
+def haunt_step(k,f,j,v):
+    a = f*tau/6
+    if k==14:
+        return 1.5*cos(a), -2+sin(a)
+    if k==16:
+        return 2*sin(a)+4*v, -3*max(0,v)+cos(a*2)
+    return 2*cos(a), 3*sin(a)-2*v
+
+
+def hexes(s,k,f,j,body):
+    stamp(s,body)
+    t = f if j<0 else j
+    if k==14:
+        power = 0.28 if j<0 else 1-abs(5-j)*0.12
+        for i in range(4):
+            a = tau*i/4+t*0.54
+            x,y = 40+cos(a)*23,47+9*sin(a)-power*19
+            s.stroke((x,y),(x+4*sin(a),y+7),2,tint('41f8ac',power))
+            s.put(x,y,tint('d1ffe4'))
+        if j>=0:
+            for i in range(110):
+                a = i*tau/110
+                s.put(40+cos(a)*26,54+7*sin(a),tint('49ffb5',power))
+            s.glow(53,21+7*SWING[j],16,tint('25ff9b',power))
+    elif k==16:
+        for i in range(4):
+            x = 32+sin(i*9+t)*6
+            y = 49-(t*3+8*i)%28
+            s.dot(x,y,2,tint('a9e124',0.62))
+            s.put(x,y-1,tint('faffe1'))
+        if j>=5:
+            debris(s,(j-5)/7,57,34,8,'ccfd37',17)
+    else:
+        for side in [-1,1]:
+            x = 40+side*(16+6*(SWING[j] if j>=0 else 0))
+            y = 40+4*sin(t)
+            if j<0:
+                s.spark(x,y,2,tint('f780ff'))
+            else:
+                for i in (-1,1):
+                    s.stroke((x,y+i*14),(80-x,y-i*14),1,tint('e453ff',0.42))
+                    s.stroke((x,y+i*14),(x+side*7,y),1,tint('ffc6fa'))
+                s.spark(x,y,4,tint('fff5ff'))
+
+
+def unbind(s,body,t,k,ground):
+    for (x,y),c in body.items():
+        if k==14:
+            # The ritual draws its own caster down into the grave.
+            u = x+2*sin(t*24+y)
+            v = min(ground,y+35*t)
+        elif k==16:
+            a = 0.6*sin(13*x+y)
+            u = x+17*t*sin(a*5)
+            v = y+(ground-y)*t*t-25*a*sin(pi*t)
+        else:
+            # Pull taut, then snap into six strands.
+            a = round(3*atan2(y,x)/pi)*pi/3
+            u = x*(1-t)+cos(a+3*t)*26*t
+            v = y*(1-t)+sin(a+3*t)*26*t
+        s.put(C+u,C+v,tint(c,1-0.78*t))
+    if k==14:
+        for i in range(6):
+            a = i*tau/6+5*t
+            x,y = 40+24*(1-t)*cos(a),56-42*t+6*sin(a)
+            s.stroke((x,y),(x+4,y+10),3,tint('29f8a2',1-t))
+            s.dot(x,y,2,tint('cdffdf',1-t))
+    elif k==16:
+        debris(s,t,40,46,22,'beee25',35,31)
+        for i in range(10):
+            s.glow(40+27*t*cos(2.4*i),39+19*t*sin(2.4*i),9,tint('b8fa33',0.4*(1-t)))
+    else:
+        for i in range(6):
+            a = tau*i/6+3*t
+            x,y = 40+cos(a)*31,40+sin(a)*31
+            s.stroke((x,y),(40,40),2,tint('ed46e8',1-t))
+            s.spark(x,y,round(6*(1-t)),tint('fbc6ff',1-t))
+
+
 MODELS = {
     0: (actors.skeleton,25,stomp,heavy,shatter),
     3: (actors.brute,37,stomp,heavy,shatter),
@@ -387,6 +466,9 @@ MODELS = {
     13: (actors.sniper,30,march,armed,rout),
     15: (actors.chain_warden,35,march,armed,rout),
     17: (actors.shield_knight,33,march,armed,rout),
+    14: (actors.necromancer,36,haunt_step,hexes,unbind),
+    16: (actors.rotting_corpse,25,haunt_step,hexes,unbind),
+    18: (actors.soul_weaver,35,haunt_step,hexes,unbind),
 }
 
 

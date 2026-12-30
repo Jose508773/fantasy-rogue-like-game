@@ -1275,7 +1275,7 @@ def sniper(f, strike=0):
     part(string-6, v-1, 'saSSssBuu sSSsdBuUu .ssdd.bB')
 
 
-def necromancer(f):
+def necromancer(f, strike=0):
     y = -36+swing(f, 1)
     for i in range(5):
         x = i*4-8
@@ -1327,7 +1327,8 @@ def necromancer(f):
         .eNnKibuBbiNn
         NnnNnniiiinnNn
     """)
-    x = 13+swing(f, 1, 0.6)
+    x = 13+swing(f, 1, 0.6)+round(3*strike)
+    y += round(7*strike)
     line(x, y+8, x-2, y+34, 'B')
     line(x+1, y+8, x-1, y+34, 'U')
     part(x-3, y+4, 'U......U uB....Bu .uU..Uu ..uUUu ...BB ...Bu')
@@ -1335,7 +1336,7 @@ def necromancer(f):
     part(x-1, y-2+swing(f, 1), '..e .eE .eJe eEJEe eEJEe .eEe ..N')
     for i in range(3):
         dot(x+swing(f, 5, i*2), y+3+swing(f, 4, i*2+1.57), 'eEJ'[i])
-    part(-14, y+16+swing(f, 2), 'U.u.U.uu B.uBuBUb .uUUuBuB ..BBbnNn ...nNeNn')
+    part(-14-round(strike*4), y+16+swing(f, 2), 'U.u.U.uu B.uBuBUb .uUUuBuB ..BBbnNn ...nNeNn')
 
 
 def chain_warden(f, strike=0):
@@ -1418,7 +1419,7 @@ def chain_warden(f, strike=0):
     """)
 
 
-def rotting_corpse(f):
+def rotting_corpse(f, strike=0):
     boots(f, 4)
     y=-25-abs(swing(f, 1))
     part(-10, y+4, """
@@ -1440,7 +1441,7 @@ def rotting_corpse(f):
         .wwww.wwxxxx.w.ww
         .ww...ww.w..ww..w
     """)
-    part(0, y, """
+    part(round(4*strike), y, """
         ...hllLlh
         .hlLLllhlhh
         hlLhhHhhHhhl
@@ -1457,7 +1458,7 @@ def rotting_corpse(f):
     for x,h in [(-9, 1), (-11, 6), (-6, 4)]:
         part(x, y+h+swing(f, 1, x), '.ll lLLl lELh .hh')
     for s in (-1, 1):
-        part(1+s*10, y+10+swing(f, 2, s), """
+        part(1+s*10+round(strike*5), y+10+swing(f, 2, s)-round(5*strike), """
             .hhh
             hllhH
             HhhhH
@@ -1540,13 +1541,13 @@ def shield_knight(f, strike=0):
     """)
 
 
-def soul_weaver(f):
+def soul_weaver(f, strike=0):
     y=-35+swing(f, 2)
     # Six hinged limbs suspend a faceted void crystal between their tips.
     for s in (-1,1):
         for i in range(3):
-            x=s*(14+swing(f, 2, i))
-            h=y+4+i*10+swing(f, 3, i*2)
+            x=s*(14+swing(f, 2, i)+round(strike*6))
+            h=y+4+i*10+swing(f, 3, i*2)+round((i-1)*strike*6)
             u=x+s*(5-i*2)
             v=h+9*(i-1)
             line(s*4, y+13, x, h, 'V')

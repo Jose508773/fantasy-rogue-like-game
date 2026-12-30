@@ -8,6 +8,7 @@ const FoeArt=(()=>{
     [1,16,0.58],[6,13,0.77],[7,17,0.55],
     [2,8,0.79],[4,8,0.71],[8,10,0.64],
     [13,10,0.65],[15,7,0.85],[17,8,0.74],
+    [14,7,0.79],[16,6,0.78],[18,9,0.72],
   ];
   const styles=[];
   let rows=0,flash;
@@ -17,6 +18,8 @@ const FoeArt=(()=>{
   }
 
   function frame(e,t) {
+    if(e.ritual) return 6+Math.floor(5*(1-e.ritual.remaining/0.85));
+    if(e.link?.warmup>0) return 6+Math.floor(5*(1-e.link.warmup/0.8));
     if(e.lane) return 6+Math.floor(5*(1-e.lane.remaining/e.lane.duration));
     if(e.block>0) return 11+Math.floor(7*(1-e.block/0.32));
     if((e.kind===4||e.kind===8)&&e.range<(e.kind===4?228:215)&&e.next<0.45)

@@ -179,6 +179,7 @@ const Threats=(()=>{
       r.sparks(minion,'#67ffcd',10);
     }
     e.ritual=null;
+    e.strike=0.35;
     e.next=3.8;
   }
 
@@ -210,6 +211,7 @@ const Threats=(()=>{
       if(!e.link || e.hp<=0) continue;
       const m=e.link;
       m.remaining-=dt;
+      if(m.warmup>0&&m.warmup<=dt) e.strike=0.35;
       m.warmup-=dt;
       if(m.remaining<=0 || m.a.hp<=0 || m.b.hp<=0 || dist2(m.a,m.b)>260**2 ||
          dist2(e,m.a)>240**2 || dist2(e,m.b)>240**2) {
