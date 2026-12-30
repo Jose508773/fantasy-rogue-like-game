@@ -63,7 +63,7 @@ function openMenu(next,focus=0) {
   screenCanvas.style.cursor='default';
   scene.hidden=!!run;
   field.hidden=!run;
-  AudioFX.music(view==='play'||view==='draft'||view==='reward');
+  AudioFX.music(view==='play');
   if(view==='dead'||view==='won'||view==='retired') record();
   paint();
 }
@@ -236,7 +236,7 @@ function boot() {
   window.addEventListener('blur',blurGame);
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden) blurGame();
-    else AudioFX.music(view==='play'||view==='draft'||view==='reward');
+    else AudioFX.music(view==='play');
   });
   screenCanvas.addEventListener('pointerdown',pointerDown);
   screenCanvas.addEventListener('pointermove',pointerMove);
@@ -253,6 +253,7 @@ function boot() {
       const [x,y]=motion();
       while(debt>=1/60 && view==='play') {
         run.update(1/60,x,y);
+        AudioFX.follow(run.time);
         debt-=1/60;
         // Boss deaths still need fixed updates to finish their animation.
         // Only a screen that accepts input should suspend the simulation.

@@ -19,7 +19,7 @@ async function gameLoop() {
     screenCanvas: surface, field: {}, scene: {}, ctx: {clearRect: noop}, gfx: {},
     matchMedia: () => ({matches: false}), performance: {now: () => ms},
     requestAnimationFrame: callback => {frame = callback;},
-    AudioFX: {play: noop, mute: noop, restart: noop, music: noop, unlock: noop},
+    AudioFX: {play: noop, mute: noop, restart: noop, music: noop, unlock: noop, follow: noop},
     World: {init: noop, caches: () => []}, loadAssets: async () => {},
     title: noop, drawField: noop, drawHud: noop, drawReward: noop, drawDraft: noop,
     pauseMenu: noop, drawEvent: noop, finish: noop, console

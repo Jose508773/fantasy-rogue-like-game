@@ -19,6 +19,10 @@
 !/assets/icons.png
 !/assets/effects.png
 !/assets/battle.mp3
+!/assets/lanterns.mp3
+!/assets/glacier.mp3
+!/assets/embers.mp3
+!/assets/eclipse.mp3
 /tests/*
 !/tests/*.js
 

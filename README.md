@@ -23,6 +23,8 @@ Download the repository with **Code → Download ZIP**, extract the folder and o
 
 Weapons attack automatically. Dash in your direction of travel to slip through enemies and incoming shots. When you stop, the knight remembers your last direction.
 
+The score changes every minute of live play. Battle, Lanterns, Glacier, Embers and Eclipse cycle in that order. Menus and reward choices pause the score. Starting a new run resets the playlist.
+
 ## Build a loadout
 
 - Blue, green and purple crystals grant 1, 3 and 7 experience. A glowing magnet gathers loose crystals. Potions heal 18 HP and can drop at most once every 12 seconds. In Standard, the gap grows to 20 seconds at 05:00 and 30 seconds at 10:00.
@@ -178,4 +180,4 @@ node --test
 | [effects.png](assets/effects.png) | 8 × 11 at 96 × 96 px | Sword arc, blast, magic hit, mist, lightning, level-up, smoke, blood, holy wave, axe slam and ice nova. Lightning lands at (48, 76). Other effects use the center. |
 | [icons.png](assets/icons.png) | 35 × 1 at 24 × 24 px | Equipment, treasure, crystals, interface symbols, evolutions and the boss chest. |
 
-The title illustration was created with OpenAI image generation and the original instrumental score with Sound. The gameplay preview was captured from the game.
+The title illustration was created with OpenAI image generation and the five original instrumental tracks with Sound. The gameplay preview was captured from the game.

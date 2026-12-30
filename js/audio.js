@@ -1,8 +1,9 @@
-// Non-musical effects are synthesized on demand. The looping score has
-// its own transport so pausing a run doesn't silence the menu controls.
+// Effects play independently of the five-minute score rotation.
 window.AudioFX = (() => {
   'use strict';
   const score = document.querySelector('#score');
+  const tracks=score?[score.getAttribute('src'),...score.dataset.tracks.split(' ')]:[];
+  let minute=0,position=0,nextCheck=0;
   if (score) score.volume = 0.48;
   let ctx, master, noise;
   let muted = false, musicWanted = false;
@@ -46,7 +47,30 @@ window.AudioFX = (() => {
   function syncScore() {
     if (!score) return;
     if (muted || !musicWanted) score.pause();
-    else if (score.paused) score.play().catch(() => {}); // Retry on next gesture.
+    else if (score.paused) {
+      if(Math.abs(position-score.currentTime)>0.25) score.currentTime=position;
+      score.play().catch(() => {}); // Retry on next gesture.
+    }
+  }
+
+  function follow(time) {
+    if(!score) return;
+    const current=Math.floor((time+1e-7)/60);
+    position=Math.max(0,time-current*60);
+    if(current!==minute) {
+      minute=current;
+      // Reuse the audio element unlocked by the player's first gesture.
+      score.src=tracks[current%tracks.length];
+      score.playbackRate=1;
+      nextCheck=time+1;
+      syncScore();
+    } else if(!score.paused&&time>=nextCheck) {
+      // Short hit stops slow live time slightly. Ease out drift between beats.
+      nextCheck=time+0.5;
+      const drift=score.currentTime-position;
+      if(Math.abs(drift)>1.5) score.currentTime=position;
+      score.playbackRate=Math.abs(drift)<0.1?1:Math.min(1.04,Math.max(0.92,1-drift*0.2));
+    }
   }
 
   function unlock() {
@@ -114,9 +138,11 @@ window.AudioFX = (() => {
   }
 
   function restart() {
-    if (score) score.currentTime = 0;
+    follow(0);
+    nextCheck=0;
+    if(score) {score.currentTime=0;score.playbackRate=1;}
     music(true);
   }
 
-  return { unlock, play, mute, music, restart };
+  return { unlock, play, mute, music, restart, follow };
 })();

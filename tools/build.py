@@ -24,7 +24,7 @@ def inline_script(match):
 def build():
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     html = html.replace("assets/title.png", data_url("title.png"))
-    html = html.replace("assets/battle.mp3", data_url("battle.mp3", "audio/mpeg"))
+    html = re.sub(r'assets/([a-z]+\.mp3)', lambda match: data_url(match[1], "audio/mpeg"), html)
     html = re.sub(r'<script src="(js/[\w-]+\.js)"></script>', inline_script, html)
     if "assets/" in html or "<script src=" in html:
         raise ValueError("Unbundled dependency found")
