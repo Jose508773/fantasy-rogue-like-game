@@ -131,7 +131,7 @@ class Run {
     this.spawnDelay = 0.3;
     this.nextElite = this.quick?35:180;
     this.pull = null;
-    this.nextRush = 26;
+    this.nextRush = 18;
     this.rush = 0;
     this.shake = 0;
     this.crowns = 0;
@@ -143,13 +143,16 @@ class Run {
     this.banner = '';
     this.bannerTime = 0;
     this.orbit = 0;
-    const newcomer=1+Math.floor(this.random()*12);
-    for(let i = 0; i < 13; i++) {
-      const a = TAU*i/13 + this.random()*0.18;
-      const r = i===0 ? 82 : i===newcomer?120:115+this.random()*87;
+    // Rotate a loose ring. Split the two wolves and the tougher shades
+    // across opposite flanks, leaving room to move before the first pounce.
+    const opening=[null,0,1,0,6,0,1,2,0,3,0,1,0,6,0,1,2,0];
+    const offset=this.random()*TAU;
+    for(const [i,kind] of opening.entries()) {
+      const a=offset+TAU*i/opening.length+this.random()*0.12;
+      const r=kind===null?120:i===1?96:114+this.random()*72;
       const x=Math.cos(a)*r*1.25,y=Math.sin(a)*r*0.83;
-      if(i===newcomer) threatRules.opening(this,x,y);
-      else this.spawn(i%4===2 ? 1 : 0,x,y);
+      if(kind===null) threatRules.opening(this,x,y);
+      else this.spawn(kind,x,y);
     }
   }
   get bloodMoon() { return this.event?.type==='blood'; }
@@ -476,7 +479,8 @@ class Run {
       for(const e of this.enemies) equipArmor(e,tier);
       this.notify(tier===1?'Armored legions':'Gilded legions');
     }
-    const pressure=this.quick?t:t*0.54;
+    // Front-load faster spawns and mixed packs, then rejoin the normal curve.
+    const pressure=(this.quick?t:t*0.54)+13*Math.max(0,1-t/(this.quick?45:90));
     const horde=!this.quick && t>=600;
     bossRules.waves(this);
     if(!this.boss && !this.trial && t>=this.nextElite && this.event?.type!=='hunt') {

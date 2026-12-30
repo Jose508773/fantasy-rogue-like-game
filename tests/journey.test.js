@@ -14,23 +14,54 @@ function arena(mode='standard') {
   return r;
 }
 
-test('each opening has one specialist, no escorts and a delay before the first cast',()=>{
+test('the opening flanks the knight with wolves and shades but leaves time to move',()=>{
   for(const mode of ['standard','quick']) {
     const r=new Run(undefined,()=>0.5,mode);
+    assert.equal(r.enemies.length,18);
+    assert.ok(r.enemies.every(e=>Math.hypot(e.x,e.y)>75));
+    assert.equal(r.enemies.filter(e=>e.kind===3).length,1);
+    for(const kind of [2,6]) {
+      const pair=r.enemies.filter(e=>e.kind===kind);
+      assert.equal(pair.length,2);
+      const [a,b]=pair;
+      assert.ok(a.x*b.x+a.y*b.y<0);
+    }
     const specialists=r.enemies.filter(e=>e.kind>=threats.sniper);
-    assert.equal(r.enemies.length,13);
     assert.equal(specialists.length,1);
     assert.equal(specialists[0].next,4);
     assert.ok(!specialists[0].elite);
     assert.equal(r.nextBand,r.quick?20:40);
     r.time=r.nextBand;
     threats.waves(r);
-    assert.equal(r.enemies.length,13);
+    assert.equal(r.enemies.length,18);
     specialists[0].hp=0;
     r.time=r.nextBand;
     threats.waves(r);
-    assert.equal(r.enemies.length,14);
+    assert.equal(r.enemies.length,19);
     assert.equal(r.enemies.at(-1).kind,threats.rot);
+  }
+});
+
+test('both routes start faster, rush at 18 seconds and rejoin their usual spawn curve',()=>{
+  for(const mode of ['standard','quick']) {
+    const r=new Run(undefined,()=>0.5,mode);
+    r.enemies=[];
+    r.spawnDelay=0;
+    r.waves(0);
+    assert.ok(r.spawnDelay<0.52);
+    assert.equal(r.enemies[0].kind,7);
+    r.spawnDelay=Infinity;
+    r.time=17.99;
+    r.waves(0);
+    assert.equal(r.rush,0);
+    r.time=18;
+    r.waves(0);
+    assert.equal(r.rush,1);
+    assert.ok(r.enemies.filter(e=>e.kind===1).length>=10);
+    r.time=r.quick?45:90;
+    r.spawnDelay=0;
+    r.waves(0);
+    assert.equal(r.spawnDelay,0.68/(1+(r.quick?45:90*0.54)/39));
   }
 });
 
