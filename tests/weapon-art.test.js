@@ -61,3 +61,17 @@ test('Duskblade and Blood cleaver retain their aim, reach and paused animation t
     assert.ok(!r.fx.includes(fx));
   }
 });
+
+test('Soul Reaper impacts stay at the hit and Death Halo adds a reverse sweep',()=>{
+  for(const evo of [false,true]) {
+    const r=scene(3,evo);
+    const blades=r.blades();
+    assert.equal(blades.length,evo?10:5);
+    assert.equal(blades.filter(b=>b.sign<0).length,evo?5:0);
+    const cut=r.fx.find(f=>f.art==='soulCut');
+    assert.equal(cut.x,55);
+    r.update(0.05,1,0);
+    assert.equal(cut.x,55);
+    assert.ok(r.blades()[0].y>blades[0].y);
+  }
+});

@@ -267,15 +267,7 @@ function drawField(r) {
     box(gfx,b.x-4,y-17,8,22,gradient(gfx,y-17,22,'#ee932400','#ffe98499'));
     icon(gfx,b.weapon,b.x,y-8,29);
   }
-  for(const {a,sign,radius} of r.blades()) {
-    for(let j=0;j<9;j++) {
-      const b=a-j*sign*0.048; gfx.globalAlpha=0.8-j*0.08;
-      diamond(gfx,p.x+radius*Math.cos(b),p.y+radius*Math.sin(b),3-Math.floor(j/3),sign===1?'#a35aff':'#ec49ff');
-    }
-    gfx.globalAlpha=1;
-    gfx.save(); gfx.translate(p.x+radius*Math.cos(a),p.y+radius*Math.sin(a));
-    gfx.rotate(-1+a);icon(gfx,sign===1?3:27,0,0,22);gfx.restore();
-  }
+  WeaponArt.blades(r);
   for(const f of r.fx) if(!behindHero(f)) drawEffect(f);
   danger(r);
   for(const s of r.shots) if(s.hits>0&&s.type===2) drawMissile(s);

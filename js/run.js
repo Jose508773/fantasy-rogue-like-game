@@ -683,8 +683,9 @@ class Run {
       if(items[3] && !(e.intro>0 || e.guard>0) && e.scythe<=0) {
         const blade=blades.find(point=>distance2(point,e)<(e.r+11)**2);
         if(blade) {
-          this.hit(e,this.weaponDamage(3,11+items[3]*4),47,true,blade,3);
-          this.effect(2,e,0.5); e.scythe=0.21;
+          if(this.hit(e,this.weaponDamage(3,11+items[3]*4),47,true,blade,3))
+            this.impact('soulCut',e,this.evolved[3]?24:18,0.22,blade.a);
+          e.scythe=0.21;
         }
       }
       const d=distance2(e,p);
