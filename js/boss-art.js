@@ -202,6 +202,96 @@ window.BossArt = (() => {
     }
   }
 
+  function wyrm(c,e,t,f,rage,power,hit) {
+    // A downstroke lifts the torso. The dragon banks back to inhale.
+    const stroke=sin(f*TAU/6-1.02),recoil=sin(Math.PI*e.strike/0.35);
+    const heat=rage?'#ff4134':'#ff9225';
+    c.translate(round(-7*power-5*recoil),round(-stroke*5-5*power));
+    c.rotate(0.045*stroke-0.1*power+0.08*recoil);
+    for(const sign of [-1,1]) {
+      for(let i=0;i<7;i++) {
+        const u=(t*1.7+i/7)%1;
+        const x=sign*(48+22*u+4*sin(t*6+i)),y=8+41*u;
+        pixel(c,x,y,2,2,i%2?'#ffd146':heat);
+      }
+      if(e.spell==='Wing storm'&&(power||recoil)) {
+        const span=31+power*42;
+        line(c,sign*25,-9,sign*span,-35+12*stroke,heat,2);
+        glow(c,sign*span,-35+12*stroke,22,heat);
+      }
+    }
+    castingPose(c,e,f,rage,17,power,hit);
+    if(e.spell==='Dragon fire'&&e.strike>0) {
+      glow(c,33,-15,25,'#ff5614');
+      star(c,33,-15,11*recoil,'#fff3a4');
+    }
+    if(e.cast<=0) return;
+    const ash=e.spell==='Ashfall';
+    const x=34,y=-17;
+    glow(c,x,y,18+20*power,heat);
+    for(let i=0;i<14;i++) {
+      const u=(i/14+t*2)%1;
+      const dx=cos(i*7)*u*32,dy=sin(i*7)*u*32;
+      if(ash) {
+        const h=25+45*u;
+        line(c,dx*1.8,-h,dx*1.8,-h+9,heat,2);
+        star(c,dx*1.8,-h,3,'#ffed92');
+      } else {
+        line(c,x+dx+u*27,y+dy,x+dx*0.7+u*19,y+dy*0.7,heat,2);
+      }
+    }
+    star(c,x,y,3+power*8,'#fff4a5');
+  }
+  function inferno(c,b,u) {
+    for(const m of b.trace) {
+      if(m.speed) continue;
+      if(m.radius) {
+        const r=m.radius;
+        glow(c,m.x,m.y,r*1.45,'#ff4818');
+        ring(c,m.x,m.y,r,1,'#ffb736');
+        for(let i=0;i<15;i++) {
+          const a=i*2.4;
+          const x=m.x+r*cos(a)*u,y=m.y+r*sin(a)*u-65*u*(1-u);
+          line(c,x,y,x-4*cos(a),y+7,'#ff5913',3);
+          pixel(c,x,y,2,3,'#fff391');
+        }
+      } else {
+        // Edge and core both end exactly at the marked lane's far cap.
+        c.save();c.translate(m.x,m.y);c.rotate(m.angle);
+        const start=m.length*u*u;
+        for(let j=Math.floor(start);j<m.length;j+=3) {
+          const flow=j-190*u;
+          const h=round((0.77+0.14*sin(flow*0.16)+0.09*sin(flow*0.59))*m.width);
+          const width=Math.min(3,m.length-j),y=2*sin(flow*0.1);
+          pixel(c,j,-h,width,h*2,'#eb3d0a');
+          pixel(c,j,y-h*0.7,width,h*1.4,'#ff9218');
+          pixel(c,j,y-h*0.42,width,h*0.84,'#ffdb55');
+          pixel(c,j,y-1,width,3,'#ffffcf');
+          if(j%7===0) star(c,j,sin(j)*m.width,3,'#ffe78d');
+        }
+        c.restore();
+      }
+    }
+  }
+  function pyre(c,p,burst) {
+    // The wing spars burn from the outside in before a plume of ash falls.
+    for(const side of [-1,1]) {
+      for(let i=0;i<9;i++) {
+        const x=side*(15+i*7)*(1-burst*0.27),y=-7-i*3+69*burst*burst;
+        const h=(12+10*sin(i*7+p*32))*sin(Math.PI*p);
+        line(c,x,y,x+4*side,y-h,'#ff4912',4);
+        line(c,x+1,y,x+3*side,y-h*0.8,'#ffe444',2);
+      }
+    }
+    ring(c,0,41,99*burst,0.23,'#ff8c26');
+    for(let i=0;i<36;i++) {
+      const a=i*2.4,r=burst*(60+21*cos(i));
+      const x=cos(a)*r,y=sin(a)*r-58*sin(burst*Math.PI)+83*burst*burst;
+      line(c,x,y,x+3,y+6,'#351727',4);
+      pixel(c,x,y,3,3,i%3?'#ff6c19':'#ffdf6d');
+    }
+  }
+
   function draw(c,e,t) {
     const k=e.kind, rage=e.phase===3 || e.hp<e.max*0.3;
     const color=k===10 && rage?'#f187ff':colors[k];
@@ -212,6 +302,7 @@ window.BossArt = (() => {
       const u=1-e.strike/0.35;
       c.save();c.globalAlpha=unit(2*(1-u));
       if(k===10) seals(c,e,u);
+      if(k===11) inferno(c,e,u);
       c.restore();
     }
     enter(c,e);
@@ -243,8 +334,9 @@ window.BossArt = (() => {
       }
       if(e.guard>0) ring(c,0,0,56+18*(1-e.guard/0.64),1,color);
     }
-    if(k===10) {
-      lich(c,e,t,f,rage,color,power,hit);
+    if(k===10||k===11) {
+      if(k===10) lich(c,e,t,f,rage,color,power,hit);
+      else wyrm(c,e,t,f,rage,power,hit);
       c.restore();
       return;
     }
@@ -308,6 +400,7 @@ window.BossArt = (() => {
       c.restore();
     }
     c.globalAlpha*=unit((1-p)*3);
+    if(k===11) pyre(c,p,burst);
     if(k===10) {
       sigil(c,p*5,58*(1-burst),color);
       // The soul vessel breaks. Its prisoners spiral out in a rising column.

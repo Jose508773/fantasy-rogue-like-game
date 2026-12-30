@@ -299,7 +299,7 @@ def wyrm(f, cast, rage):
         dot(x, h+6, 'F')
     for side in (-1, 1):
         x = side*18
-        h = y-6+swing(f, 2, side)-cast*4
+        h = y-6+swing(f, 2, side)-round(cast*4)
         polygon('q', (side*9,h-6), (x,h-8), (x+side*9,h+1),
                 (x+side*9,h+17), (x+side*3,h+12), (x-side*4,h+3))
         for j in range(3):
@@ -326,8 +326,8 @@ def wyrm(f, cast, rage):
             U...U...U
         """, flip=side<0)
     # Curved backward horns, armored snout, open articulated lower jaw
-    x = 9+cast*4+swing(f, 2, 0.3)
-    h = y-26-cast*3+swing(f, 1, 2)
+    x = 9+round(cast*4)+swing(f, 2, 0.3)
+    h = y-26-round(cast*3)+swing(f, 1, 2)
     for j in range(5):
         u, v = x-12+j, h+j*5
         spike(u,v,-17+j*2,-9+j*2,5,'QZO')
@@ -339,9 +339,9 @@ def wyrm(f, cast, rage):
         line(u-11,h-16,u-5,h-9,'Y')
         for j in range(3):
             line(u-3+j, h-5+j*2, u+1+j, h-7+j*2, 'G')
-    jaw = h+9+cast*6
+    jaw = h+9+round(cast*6)
     polygon('q', (x-4,h+3), (x+21,h+7), (x+21,jaw+3), (x+2,jaw+5))
-    if cast:
+    if cast>=0.5:
         for i in range(4):
             fire(x+6+i*4, jaw+2, 9, 4, f+i)
         fire(x+23, jaw, 11, 7, f)
@@ -656,7 +656,7 @@ def sheet():
             for rage in (False, True) for cast in (False, True)]
     rows += [(model,False,False) for model in (lambda f, *_: goblin(f), merchant, shrine)]
     # Each pair adds six steps from relaxed to fully raised, normal then enraged.
-    for actor in (lich,):
+    for actor in (lich,wyrm):
         rows.extend((actor,None,rage) for rage in (False,True))
     atlas = [['.'] * 960 for _ in range(128*len(rows))]
     for row, (model, cast, rage) in enumerate(rows):
