@@ -9,6 +9,9 @@ const WeaponArt=(()=>{
     innerHalo:{row:3,light:'#ff2d89'},
     outerHalo:{row:4,light:'#8d72ff'},
     soulCut:{row:5,light:'#b634ff'},
+    storm:{row:6,light:'#278fff',anchor:102},
+    breaker:{row:7,light:'#ffb412',anchor:102},
+    chain:{row:8,light:'#ff951d'},
   };
 
   // Sprites have 10 pixels of headroom for light, sparks and flying debris.
@@ -18,7 +21,7 @@ const WeaponArt=(()=>{
     gfx.translate(Math.round(x),Math.round(y));
     gfx.rotate(angle);
     gfx.scale(scale,scale*flip);
-    gfx.drawImage(assets.weapons,128*frame,128*clip.row,128,128,-64,-64,128,128);
+    gfx.drawImage(assets.weapons,128*frame,128*clip.row,128,128,-64,-(clip.anchor||64),128,128);
     gfx.restore();
   }
 
@@ -29,8 +32,29 @@ const WeaponArt=(()=>{
     }
   }
 
+  function chain(f,frame) {
+    // Keep the endpoints locked even if knockback moves both targets.
+    let x=f.x,y=f.y;
+    gfx.save();
+    gfx.globalAlpha=Math.min(1,(12-frame)/5);
+    for(let j=1;j<=10;j++) {
+      const offset=j===10?0:Math.sin(j*11+Math.floor(frame/2)*7)*6;
+      const u=f.x+(f.toX-f.x)*j/10+offset, v=f.y+(f.toY-f.y)*j/10-offset;
+      line(gfx,x,y+1,u,v+1,'#ff8108');
+      line(gfx,x,y,u,v,'#ffffc5');
+      if(j===frame+1||j===frame-4) diamond(gfx,u,v,3,'#ffeb8e');
+      x=u; y=v;
+    }
+    gfx.restore();
+  }
+
   function impact(f) {
     const frame=Math.min(11,Math.floor(f.age*12/f.duration));
+    if(f.art==='chain') {
+      chain(f,frame);
+      draw(f.art,frame,f.toX,f.toY,f.radius);
+      return;
+    }
     draw(f.art,frame,f.x,f.y,f.radius,f.angle);
   }
 

@@ -75,3 +75,17 @@ test('Soul Reaper impacts stay at the hit and Death Halo adds a reverse sweep',(
     assert.ok(r.blades()[0].y>blades[0].y);
   }
 });
+
+test('Skybreaker chains keep both strike points fixed through knockback',()=>{
+  for(const evo of [false,true]) {
+    const r=scene(4,evo);
+    assert.equal(r.fx[0].art,evo?'breaker':'storm');
+    r.enemies=[];r.fx=[];r.cool[4]=0;r.items[4]=1;
+    for(const x of [40,70,99])r.spawn(9,x,0);
+    r.attack(1/60);
+    const link=r.fx.find(f=>f.art==='chain');
+    assert.equal(!!link,evo);
+    r.advanceEnemies(0.1);
+    if(evo) assert.deepEqual([link.x,link.y,link.toX,link.toY],[40,0,99,0]);
+  }
+});

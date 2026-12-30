@@ -738,13 +738,14 @@ class Run {
         if(!list.length) continue;
         const primary=list.slice(0,n+1),secondary=list.slice(n+1);
         for(const e of primary) {
-          this.hit(e,damage(evo?100:26+n*10),80,true,p,id); this.effect(4,e,1.52);
+          this.hit(e,damage(evo?100:26+n*10),80,true,p,id);
+          this.impact(evo?'breaker':'storm',e,evo?63:55,0.38,0.16*Math.sin(e.id*11));
           if(!evo) continue;
           const j=secondary.findIndex(b=>distance2(b,e)<120**2);
           if(j===-1) continue;
           const [b]=secondary.splice(j,1);
-          this.hit(b,damage(90),65,true,p,id); this.effect(4,b,0.83);
-          Object.assign(this.effect(4,e),{toX:b.x,toY:b.y});
+          this.hit(b,damage(90),65,true,p,id);
+          Object.assign(this.impact('chain',e,26,0.33),{toX:b.x,toY:b.y});
         }
         this.cool[id]=2.38-n*0.125; this.sound('zap');
       } else if(id===5) {

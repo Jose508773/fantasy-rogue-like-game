@@ -198,15 +198,6 @@ function danger(r) {
 function drawEffect(f) {
   if(f.art) { WeaponArt.impact(f); return; }
   const frame=Math.floor(f.age*Run.rates[f.row]);
-  if(f.toX!==undefined) {
-    let x=f.x,y=f.y;
-    for(let j=1;j<=7;j++) {
-      const offset=j===7?0:Math.sin(frame*7+j*37)*6;
-      const u=f.x+(f.toX-f.x)*j/7+offset,v=f.y+(f.toY-f.y)*j/7-offset;
-      line(gfx,x,y,u,v,frame<4?cream:gold);x=u;y=v;
-    }
-    return;
-  }
   gfx.save(); gfx.translate(Math.round(f.x),Math.round(f.y));
   gfx.rotate(f.angle); gfx.scale(f.scale,f.scale);
   gfx.drawImage(assets.effects,96*frame,96*f.row,96,96,-48,f.row===4?-76:-48,96,96);

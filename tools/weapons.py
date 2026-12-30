@@ -132,9 +132,79 @@ def soul_cut(f):
     return s
 
 
+def discharge(s, path, power, gold):
+    """Put a white filament inside two layers of ionized air."""
+    deep, rim = ('ff4b06', 'ffb70f') if gold else ('4331ff', '27ddff')
+    for width, color, alpha in [(5, deep, 0.12), (2, rim, 0.68), (1, 'fffff1', 1)]:
+        for p, q in zip(path, path[1:]):
+            w = width*power
+            s.stroke(p, q, w, tint(color, alpha*power), w)
+
+
+def storm(f, gold=False):
+    s = Sprite()
+    power = (0.45, 1, 0.95, 0.6, 0.36, 1, 0.87, 0.52, 0.31, 0.23, 0.11, 0.06)[f]
+    t = f/11
+    rng = Random(983+f//3)
+    hit = (64, 102)
+    color = 'ff9e16' if gold else '398aff'
+    # The two return strokes take different paths to the same impact.
+    path = [(64, 14)]
+    for j in range(1, 6):
+        x = rng.randrange(55, 73)
+        y = 15*j+rng.randrange(8, 14)
+        path.extend([(x, y), (x+rng.choice([-8, 6, 9]), y-rng.randrange(0,5))])
+    path.append(hit)
+    if gold:
+        for sign in [-1, 1]:
+            discharge(s, [(64+sign*16, 13), (64+sign*20, 27), (64+sign*15, 24),
+                          (64+sign*18, 43), path[6]], power*0.62, gold)
+    for j in [2, 4, 7]:
+        x, y = path[j]
+        d = -1 if x < 64 else 1
+        discharge(s, [(x,y), (x+13*d,y+16), (x+10*d,y+7), (x+24*d,y+21)],
+                  power*0.52, gold)
+    discharge(s, path, power*0.91, gold)
+    if gold:
+        for i in range(90):
+            a = tau*i/90
+            s.put(64+19*cos(a), 13+5*sin(a), tint('ffe067', 1-t))
+        s.spark(64, 13, round(10*power), tint('fff9e9'))
+    else:
+        for dx, dy, size in [(-12,14,6), (12,13,7), (4,10,9), (-6,11,7)]:
+            x = 64+dx+sin(t*7+dx)
+            s.dot(x, dy+1, size, tint('72d6ff', 0.7*power))
+            s.dot(x, dy, size, tint('393470', 1-t))
+            s.dot(x, dy-2, size-2, tint('7567b9', 0.77*(1-t)))
+    s.glow(*hit, 36, tint(color, power))
+    s.glow(64, 16, 19, tint(color, power*0.8))
+    s.spark(*hit, round(13*power), tint('ffffc4' if gold else 'd5ffff', power))
+    for i in range(32):
+        a = tau*i/32
+        d = (8+34*t)*(0.83+0.17*sin(i*11))
+        x, y = 64+cos(a)*d, 102+sin(a)*d*0.35
+        s.stroke((x,y), (x-8*t*cos(a), y-5*sin(i*6)**2), 1.3*(1-t), tint(color, 1-t))
+        s.put(x, y, tint('ffed86' if gold else 'a6ffff', 1-t))
+    return s
+
+
+def chain_flash(f):
+    s = Sprite()
+    t = f/11
+    s.glow(64, 64, 49, tint('ff7a00', 1-t))
+    for j in range(8):
+        a = tau*j/8+0.4*t
+        d = 5+t*37
+        discharge(s, [point(a,d*0.4), point(a+0.41,d), point(a-0.09,d*0.84),
+                      point(a, d+14)], 1.3-t, True)
+    s.spark(64, 64, round(14*(1-t)), tint('fff5bf'))
+    return s
+
+
 CLIPS = (
     slash, lambda f: slash(f, True),
     scythe, lambda f: scythe(f, 1), lambda f: scythe(f, 2), soul_cut,
+    storm, lambda f: storm(f, True), chain_flash,
 )
 
 
