@@ -780,8 +780,8 @@ class Run {
       } else if(id===15) {
         const radius=66+n*8;
         if(best>(radius+target.r)**2) continue;
-        this.blast(p,radius,damage(13+n*7),8,200,id);
-        if(evo) for(let i=1;i<=2;i++) this.delayBlast(p,0.37*i,radius+17*i,damage(41),8,92,id);
+        this.blast(p,radius,damage(13+n*7),evo?'choir':'sunBell',200,id);
+        if(evo) for(let i=1;i<=2;i++) this.delayBlast(p,0.37*i,radius+17*i,damage(41),'choir',92,id);
         this.cool[id]=2.85-n*0.15; this.sound('pulse');
       }
       this.cool[id]*=attackDelay;

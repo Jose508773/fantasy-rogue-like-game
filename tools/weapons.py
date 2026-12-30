@@ -496,6 +496,85 @@ def moon_catch(f, eclipse=False):
     return s
 
 
+def bell(f, wings=False):
+    s = Sprite()
+    t = f/11
+    s.glow(64,64,56,tint('ffba28',0.78))
+    if wings:
+        for side in (-1,1):
+            for i in range(5):
+                x = 64+side*(60-i*6)
+                y = 46+i*10-27*sin(pi*t)
+                base = (64+side*14,62+i*3)
+                s.stroke(base,(x,y+4),9,tint('52356e'))
+                s.stroke(base,(x,y+2),8,tint('77ceff'))
+                s.stroke(base,(x,y),7,tint('fffde0'))
+        for i in range(110):
+            a = i*tau/110
+            s.dot(64+26*cos(a),24+6*sin(a)-5*t,1,tint('ffffb0'))
+    # The clapper swings against the rotation of the bell.
+    for d,col in [(10,'812f1b'), (6,'ffb122'), (3,'fffd83')]:
+        s.dot(64-11*cos(3*pi*t),91,d,tint(col))
+    for d,col in [(10,'7a3217'), (7,'ffd053'), (3,'a2481e')]:
+        s.dot(64,37,d,tint(col))
+    for y in range(-24,27):
+        dy = max(0,-y-4)
+        w = round((424-dy*dy)**0.5+0.019*max(y,0)**2)
+        for x in range(-w-2,w+3):
+            u = x/w
+            col = 'f4a425' if u<0.2 else 'df7112' if u<0.65 else '933717'
+            if -0.68<u<-0.27 or abs(u-t*2+1)<0.1:
+                col = 'fff6a0'
+            if y in (11,12,19,20) or y>=25 or abs(x)>=w:
+                col = '602135'
+            elif y< -19 or y in (8,9,17,18,21) or abs(x)>=w-2:
+                col = 'ffeb78'
+            s.put(64+x,64+y,tint(col))
+    s.dot(64,62,9,tint('943a1b'))
+    s.spark(64,62,9,tint('acfeff' if wings else 'fff5ab'))
+    s.spark(35+5*f,85,8,tint('ffffda'))
+    return s
+
+
+def resonance(f, choir=False):
+    s = Sprite()
+    t = f/11
+    fade = 1-t**2
+    r = 10+44*(1-(1-t)**3)
+    # Bright edges follow the sound wave. Inside, a rose window opens in stages.
+    s.glow(64,64,59,tint('ffe65d',0.36*(1-t)))
+    if choir:
+        for i in range(12):
+            a = tau*i/12+0.34*t
+            for side in (-1,1):
+                start = point(a,r*0.24)
+                for j in range(1,33):
+                    u = j/32
+                    tip = point(a+side*0.22*sin(pi*u),r*(0.24+0.68*u))
+                    hue = '62eeff' if i%2 else 'ff96c8'
+                    s.stroke(point(a,r*(0.24+0.68*u)),tip,0,tint(hue,0.11*fade))
+                    s.stroke(start,tip,0,tint('ffe799',0.56*fade))
+                    start = tip
+            s.stroke(point(a,r-6),point(a,r+6),2,tint('fff4b0',fade))
+    for i in range(340):
+        a = i*tau/340
+        x,y = point(a,r)
+        s.dot(x,y,2,tint('ff9224',0.25*fade))
+        s.put(x,y,tint('fffeab',fade))
+        if i%34<25:
+            s.put(*point(a,r-5),tint('ffffdc',0.73*fade))
+        if not choir:
+            s.put(*point(a,9+41*t),tint('ffcf62',0.67*fade))
+    for j in range(12 if choir else 8):
+        a = tau*j/(12 if choir else 8)+0.34*t
+        x,y = point(a,r)
+        if f<10:
+            s.spark(x,y,round(2+(4 if choir else 2)*fade),tint('fffbc7',fade))
+        x,y = point(a+0.19,r*0.78)
+        s.dot(x,y-15*t,1,tint('ffffff',fade))
+    return s
+
+
 CLIPS = (
     slash, lambda f: slash(f, True),
     scythe, lambda f: scythe(f, 1), lambda f: scythe(f, 2), soul_cut,
@@ -505,6 +584,7 @@ CLIPS = (
     falling, lambda f: falling(f, True),
     fracture, lambda f: fracture(f, True), lambda f: fracture(f, True, True),
     moon, lambda f: moon(f, True), moon_catch, lambda f: moon_catch(f, True),
+    bell, lambda f: bell(f, True), resonance, lambda f: resonance(f, True),
 )
 
 

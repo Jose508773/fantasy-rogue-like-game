@@ -150,3 +150,18 @@ test('Moon Disc catches have no area damage and each returning Eclipse detonates
     assert.ok(fx.every(f=>f.radius===(evo?60:24)));
   }
 });
+
+test('Sun Bell and Dawn Choir waves keep their original center and match each pulse radius',()=>{
+  for(const evo of [false,true]) {
+    const r=scene(15,evo);
+    r.player.x+=150;
+    r.advanceBlasts(0.36);
+    assert.equal(r.fx.filter(f=>f.art).length,1);
+    r.advanceBlasts(0.02);
+    assert.equal(r.fx.filter(f=>f.art).length,evo?2:1);
+    r.advanceBlasts(0.37);
+    const waves=r.fx.filter(f=>f.art);
+    assert.ok(waves.every(f=>f.art===(evo?'choir':'sunBell')&&f.x===0&&f.y===0));
+    assert.deepEqual(waves.map(f=>f.radius),evo?[106,123,140]:[106]);
+  }
+});

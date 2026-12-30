@@ -27,6 +27,10 @@ const WeaponArt=(()=>{
     blackSun:{row:21,light:'#bc47ff'},
     lunar:{row:22,light:'#83daff'},
     eclipse:{row:23,light:'#cd58ff',ground:true},
+    bell:{row:24,light:'#ffd454'},
+    wingedBell:{row:25,light:'#ffe773'},
+    sunBell:{row:26,light:'#ffcc2c',ground:true},
+    choir:{row:27,light:'#ffdd80',ground:true},
   };
 
   // Sprites have 10 pixels of headroom for light, sparks and flying debris.
@@ -100,6 +104,17 @@ const WeaponArt=(()=>{
     if(f.art==='chain') {
       chain(f,frame);
       draw(f.art,frame,f.toX,f.toY,f.radius);
+      return;
+    }
+    if(f.art==='sunBell'||f.art==='choir') {
+      const choir=f.art==='choir', t=f.age/f.duration;
+      // Offset each wider wave by half a petal. The old bell fades before the next toll.
+      draw(f.art,frame,f.x,f.y,f.radius,choir?(f.radius/17)*Math.PI/12:0);
+      if(t>=0.74) return;
+      gfx.save();
+      gfx.globalAlpha=Math.min(1,(0.74-t)*5);
+      draw(choir?'wingedBell':'bell',frame,f.x,f.y-37-12*t,choir?27:21,0.42*Math.cos(3*Math.PI*t)*(1-t));
+      gfx.restore();
       return;
     }
     draw(f.art,frame,f.x,f.y,f.radius,f.angle);
