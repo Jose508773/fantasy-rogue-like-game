@@ -72,7 +72,7 @@ In the title screen **Armory**, select a starting weapon and choose **Equip star
 | Time | What changes |
 | --- | --- |
 | 00:00–02:00 | Face one specialist among the opening skeletons and bats. Follow the four roads to find chests and gather crystals. |
-| 02:00 | The first random event begins. Watch for a Blood Moon, Treasure Goblin, Undead Siege or Meteor Storm. |
+| 01:00 | The first random event begins. Watch for a Blood Moon, Treasure Goblin, Undead Siege or Meteor Storm. |
 | 03:00 | An elite Chain Warden leads a hunting party with a sniper, shield bearers and wolves. |
 | 04:00 | The Grave Lich rises. |
 | 05:00–08:00 | The graveyard turns violet. Blight erupts underfoot and along your path. Change direction before the rings fill. |
@@ -111,7 +111,7 @@ Bosses change attacks at 65% health and enrage below 30%. Dodge the marked circl
 
 ## Random events
 
-Events arrive in shuffled order and wait for active boss fights to end.
+One random event starts at every full minute of live play in Standard, Quick Play and Endless. Pausing or choosing a reward stops the clock. During a boss fight, landmark challenge or right before the Pale Hunt, a merchant or shrine offers a trade so two combat events never compete.
 
 - **Blood Moon** speeds up enemies and increases their damage. Crystals dropped during the moon grant double experience, even if collected later.
 - **Treasure Goblin** flees with 35 gold and a boss chest. Kill it before the timer expires.

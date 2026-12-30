@@ -58,7 +58,7 @@ test('tougher enemies gain weight and arrive more often as either route progress
 
 test('Standard keeps the first event and elite hunting party on schedule',()=>{
   const r=arena();
-  r.time=119.9;
+  r.time=59.9;
   r.update(0.05);
   assert.equal(r.event,null);
   assert.equal(r.enemies.length,1);
@@ -174,6 +174,9 @@ test('the Pale Hunt is optional, offered once, and cannot interrupt a boss',()=>
   const delayed=arena();
   delayed.time=780;
   delayed.boss={};
+  events.tick(delayed,1);
+  assert.ok(['shrine','merchant'].includes(delayed.event.type));
+  events.choose(delayed,delayed.event.choices.length-1);
   events.tick(delayed,1);
   assert.equal(delayed.event,null);
   delayed.boss=null;

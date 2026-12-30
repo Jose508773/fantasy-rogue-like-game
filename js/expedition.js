@@ -118,7 +118,6 @@ const Expedition=(()=>{
       r.effect(5,r.player,1.5);
       r.sound('level');
     }
-    r.nextEvent=Math.max(r.nextEvent,r.time+4);
   }
   function defeat(r,e) {
     const t=r.trial;

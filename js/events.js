@@ -31,32 +31,33 @@ const NightEvents = (() => {
     r.meteors=[];
     r.eventQueue=shuffle(r);
     r.huntOffered=false;
-    // Give quick runs a chance to collect gold from a warden first.
-    if(r.quick && r.eventQueue[0]==='merchant') r.eventQueue.push(r.eventQueue.shift());
-    // Lead Standard with a live encounter and leave the last two minutes
-    // free for the optional hunt and the shrinking arena.
-    if(!r.quick) while(['merchant','shrine'].includes(r.eventQueue[0]))
-      r.eventQueue.push(r.eventQueue.shift());
-    const slots=r.quick ? [35,63,126,168,238,268] : [120,326,403,484,646,725];
-    r.eventSlots=slots.map(t=>t===120?t:t+Math.round((r.random()-.5)*(r.quick?5:24)));
-    r.nextEvent=r.eventSlots.shift();
+    while(isTrade(r.eventQueue[0])) r.eventQueue.push(r.eventQueue.shift());
+    r.nextEvent=60;
+    r.lastEvent=null;
   }
 
-  function scheduleNext(r,type) {
-    r.eventQueue.shift();
+  function isTrade(type) { return type==='merchant'||type==='shrine'; }
+
+  function minuteEvent(r,huntDue) {
+    // Use a non-combat event when a separate encounter already owns the field.
+    // Preserve the shuffled order of remaining combat events.
+    const bossAt=Math.min(r.schedule[0]?.[0]??Infinity,r.nextBoss);
+    const trade=r.boss||r.trial||huntDue||bossAt-r.time<27||r.enemies.some(e=>e.crypt&&e.hp>0);
+    const index=r.eventQueue.findIndex(type=>(!trade||isTrade(type))&&type!==r.lastEvent);
+    const type=index>=0?r.eventQueue.splice(index,1)[0]:
+      r.lastEvent==='shrine'?'merchant':r.lastEvent==='merchant'?'shrine':r.random()<0.5?'merchant':'shrine';
+    if(!start(r,type)) return;
+    r.lastEvent=type;
     if(!r.eventQueue.length) {
       r.eventQueue=shuffle(r);
       if(r.eventQueue[0]===type) r.eventQueue.push(r.eventQueue.shift());
     }
-    r.nextEvent=r.eventSlots.shift() ??
-      Math.max(r.duration+15,r.time+(r.quick?39:63)+r.random()*16);
+    r.nextEvent=(Math.floor((r.time+1e-7)/60)+1)*60;
   }
 
   function finish(r,message) {
     r.event=null;
     r.meteors.length=0;
-    // A long fight can delay the next encounter. Never stack two on exit.
-    r.nextEvent=Math.max(r.nextEvent,r.time+(r.quick?5:12));
     if(message) r.notify(message);
   }
 
@@ -106,7 +107,7 @@ const NightEvents = (() => {
   }
 
   function start(r,type) {
-    if(r.event || r.boss || r.trial || r.state!=='play' || !Object.hasOwn(types,type)) return false;
+    if(r.event || (r.boss||r.trial)&&!isTrade(type) || r.state!=='play' || !Object.hasOwn(types,type)) return false;
     const [title,description,normal,quick]=types[type];
     const duration=r.quick?quick:normal;
     const ev=r.event={type,title,description,duration,remaining:duration,choices:[],next:0};
@@ -235,20 +236,12 @@ const NightEvents = (() => {
   }
 
   function tick(r,dt) {
-    if(r.state!=='play'||r.trial) return;
+    if(r.state!=='play') return;
     const ev=r.event;
     if(!ev) {
-      if(!r.quick && !r.huntOffered && !r.boss && r.time>=780 && r.time<795) {
-        offerHunt(r);
-        return;
-      }
-      if(r.time<r.nextEvent || r.boss) return;
-      if(!r.quick && r.nextBoss===r.duration && r.time>=750) return;
-      const type=r.eventQueue[0];
-      const length=types[type][r.quick?3:2];
-      const nextBoss=Math.min(r.schedule?.[0]?.[0]??Infinity,r.nextBoss);
-      if(nextBoss-r.time<length+4) return;
-      if(start(r,type)) scheduleNext(r,type);
+      const huntDue=!r.quick&&!r.huntOffered&&r.time+1e-7>=780&&r.time<795;
+      if(r.time+1e-7>=r.nextEvent) minuteEvent(r,huntDue);
+      else if(huntDue&&!r.boss&&!r.trial) offerHunt(r);
       return;
     }
     ev.remaining=Math.max(0,ev.remaining-dt);

@@ -20,28 +20,26 @@ test('both routes offer all six events in shuffled order, then continue in endle
   for(const mode of ['standard','quick']) {
     const r=arena(mode);
     assert.notDeepEqual(r.eventQueue,arena(mode,103).eventQueue);
-    if(r.quick) assert.ok(Math.abs(r.nextEvent-35)<=3);
-    else {
-      assert.equal(r.nextEvent,120);
-      assert.ok(!['merchant','shrine'].includes(r.eventQueue[0]));
-    }
+    assert.equal(r.nextEvent,60);
+    assert.ok(!['merchant','shrine'].includes(r.eventQueue[0]));
+    r.schedule=[];
+    r.nextBoss=Infinity;
     const seen=[];
     for(let i=0;i<6;i++) {
       const start=r.nextEvent;
       r.time=start;
-      // Jump across completed boss encounters without simulating their combat.
-      while(r.schedule.length && r.schedule[0][0]<start) r.schedule.shift();
+      assert.equal(start,(i+1)*60);
       events.tick(r,1/60);
       const ev=r.event;
       assert.ok(ev);
-      assert.ok(start+ev.duration<Math.min(r.schedule[0]?.[0]??Infinity,r.duration));
+      assert.equal(r.nextEvent,start+60);
       seen.push(ev.type);
       if(ev.choices.length) events.choose(r,ev.choices.length-1);
       else events.tick(r,ev.duration);
       assert.equal(r.event,null);
     }
     assert.deepEqual(seen.sort(),['blood','goblin','merchant','meteor','shrine','siege']);
-    assert.ok(r.nextEvent>r.duration);
+    assert.equal(r.nextEvent,420);
     r.time=r.nextEvent;
     r.nextBoss=r.time+70;
     events.tick(r,1/60);
@@ -49,24 +47,25 @@ test('both routes offer all six events in shuffled order, then continue in endle
   }
 });
 
-test('upcoming chapter bosses, the King and current boss fights delay events',()=>{
+test('busy minutes give a trade, preserve combat and keep the next minute aligned',()=>{
   const r=arena();
-  r.nextEvent=0;
-  r.eventQueue[0]='meteor';
-  r.time=r.schedule[0][0]-5;
+  r.time=59.99;
   events.tick(r,1/60);
   assert.equal(r.event,null);
-  r.schedule.length=0;
-  r.time=r.nextBoss-5;
-  events.tick(r,1/60);
-  assert.equal(r.event,null);
-  r.nextBoss+=90;
-  r.boss={};
-  events.tick(r,1/60);
-  assert.equal(r.event,null);
-  r.boss=null;
-  events.tick(r,1/60);
-  assert.equal(r.event.type,'meteor');
+  for(let minute=1;minute<=18;minute++) {
+    r.time=minute*60;
+    r.boss=minute===13?null:{};
+    events.tick(r,1/60);
+    assert.ok(['shrine','merchant'].includes(r.event.type));
+    assert.equal(r.nextEvent,r.time+60);
+    events.choose(r,r.event.choices.length-1);
+    events.tick(r,1/60);
+    if(minute===13) {
+      assert.equal(r.event.type,'hunt');
+      events.choose(r,1);
+    }
+    assert.equal(r.event,null);
+  }
 });
 
 test('Blood Moon buffs living enemies and preserves double XP on uncollected crystals',()=>{

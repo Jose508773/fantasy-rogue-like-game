@@ -27,7 +27,8 @@ test('chapel defends for 20 live seconds inside, leaves a grace period and grant
   r.nextEvent=1;
   r.time=10;
   events.tick(r,1);
-  assert.equal(r.event,null);
+  assert.ok(['merchant','shrine'].includes(r.event.type));
+  events.choose(r,r.event.choices.length-1);
   expedition.tick(r,10);
   r.player.x=125;
   expedition.tick(r,3);
