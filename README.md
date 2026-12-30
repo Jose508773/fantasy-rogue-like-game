@@ -164,6 +164,7 @@ For a portable copy, run `python tools/build.py`. This creates `Duskspire.html` 
 | [js/atmosphere.js](js/atmosphere.js) | Lighting, weather, fallen enemies, equipment and minimap |
 | [js/world.js](js/world.js) | Seeded terrain, landmarks, scenery sprites and animated flames |
 | [js/render.js](js/render.js) | Camera, sprite animation, particles and HUD |
+| [js/weapon-art.js](js/weapon-art.js) | Weapon animation playback, lighting colors and impact placement |
 | [js/art.js](js/art.js) and [js/menus.js](js/menus.js) | Pixel type, title lettering, frames and menus |
 | [js/game.js](js/game.js) and [js/audio.js](js/audio.js) | Input, fixed-step loop, music and synthesized effects |
 
@@ -176,6 +177,7 @@ python tools/actors.py
 python tools/bosses.py
 python tools/effects.py
 python tools/fields.py
+python tools/weapons.py
 node --test
 ```
 
@@ -185,6 +187,7 @@ node --test
 | [bosses.png](assets/bosses.png) | 6 × 15 at 160 × 128 px | Grave Lich, Ash Wyrm and Spire King each have idle, casting, enraged and enraged casting rows. The last three rows contain the goblin, merchant and shrine. |
 | [effects.png](assets/effects.png) | 8 × 13 at 96 × 96 px | Sword arc, blast, magic hit, mist, lightning, level-up, smoke, blood, holy wave, axe slam, ice nova, fireball and frost lance. Lightning lands at (48, 76). Other effects use the center. |
 | [fields.png](assets/fields.png) | 8 × 8 at 128 × 128 px | Four rows each for Hellstorm's molten ground and Winter crown's spreading ice. Every half-second a pulse follows the damage tick. |
+| [weapons.png](assets/weapons.png) | 12 frames per row at 128 × 128 px | [Weapon animations](tools/weapons.py) for ordinary and evolved attacks. Impact centers and reach follow the combat simulation. |
 | [icons.png](assets/icons.png) | 36 × 1 at 24 × 24 px | Equipment, treasure, crystals, interface symbols, evolutions, the boss chest and Frost seal. |
 
 The title illustration was created with OpenAI image generation and the five original instrumental tracks with Sound. The gameplay preview was captured from the game.

@@ -120,11 +120,11 @@ window.Atmosphere = (() => {
     light(c,blood?'#fb3d29':'#ffbd81',r.player.x,r.player.y,78,0.10+0.016*Math.sin(t*3));
     let budget = 32;
     for (let i=r.fx.length-1;i>=0 && budget>0;i--) {
-      const f = r.fx[i], color = spellColors[f.row];
+      const f = r.fx[i], color = f.art?WeaponArt.clips[f.art].light:spellColors[f.row];
       if (!color) continue;
-      const a = 1-f.age*Run.rates[f.row]/8;
+      const a = 1-f.age/f.duration;
       if (a<=0) continue;
-      const radius = Math.min(150,56*(f.scale||1));
+      const radius = Math.min(150,f.art?f.radius*1.4:56*f.scale);
       light(c,color,f.x,f.y,radius,a*(f.row===4?0.48:0.26));
       budget--;
     }

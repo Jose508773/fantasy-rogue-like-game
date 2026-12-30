@@ -1,0 +1,63 @@
+'use strict';
+
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const {inflateSync}=require('node:zlib');
+const {Run}=require('../js/run.js');
+
+const sheet=fs.readFileSync(require.resolve('../assets/weapons.png'));
+const source=fs.readFileSync(require.resolve('../js/weapon-art.js'),'utf8');
+const art=vm.runInNewContext(source+'\nWeaponArt');
+
+test('every weapon clip has twelve distinct frames in the shipped atlas',()=>{
+  const width=sheet.readUInt32BE(16),height=sheet.readUInt32BE(20);
+  const clips=Object.values(art.clips);
+  assert.equal(width,128*12);
+  assert.equal(height,128*clips.length);
+  assert.deepEqual(clips.map(c=>c.row).sort((a,b)=>a-b),clips.map((_,i)=>i));
+  // The sprite compiler writes a single IDAT with unfiltered RGBA rows.
+  const data=inflateSync(sheet.subarray(41,41+sheet.readUInt32BE(33)));
+  const stride=width*4+1;
+  for(const {row} of clips) {
+    const frames=new Set();
+    for(let x=0;x<12;x++) {
+      const pixels=[];
+      for(let y=0;y<128;y++) {
+        const start=(row*128+y)*stride+1+x*512;
+        pixels.push(data.subarray(start,start+512));
+      }
+      frames.add(Buffer.concat(pixels).toString('latin1'));
+    }
+    assert.equal(frames.size,12,'row '+row);
+  }
+});
+
+function scene(id,evolved) {
+  const r=new Run(undefined,()=>0.5);
+  r.enemies=[];
+  r.items.fill(0);
+  r.items[id]=5;
+  r.evolved[id]=evolved;
+  r.spawn(9,55,0);
+  r.attack(1/60);
+  return r;
+}
+
+test('Duskblade and Blood cleaver retain their aim, reach and paused animation time',()=>{
+  for(const evo of [false,true]) {
+    const r=scene(0,evo);
+    const fx=r.fx.find(f=>f.art);
+    assert.equal(fx.art,evo?'cleaver':'duskblade');
+    assert.equal(fx.radius,evo?94:83);
+    assert.equal(fx.angle,0);
+    r.state='draft';r.update(1);
+    assert.equal(fx.age,0);
+    r.state='play';r.update(0.12,1,0);
+    assert.ok(r.player.x>fx.x);
+    assert.ok(fx.age>0);
+    r.decay(0.2);
+    assert.ok(!r.fx.includes(fx));
+  }
+});

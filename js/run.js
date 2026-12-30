@@ -183,7 +183,15 @@ class Run {
 
   notify(message) { this.banner = message; this.bannerTime = 2.1; }
   effect(row, at, scale=1, angle=0) {
-    this.fx.push({row, x:at.x, y:at.y, scale, angle, age:0});
+    const fx={row,x:at.x,y:at.y,scale,angle,age:0,duration:8/Run.rates[row]};
+    this.fx.push(fx);
+    return fx;
+  }
+  // Take a snapshot at the hit. Movement and later upgrades cannot move it.
+  impact(art,at,radius,duration,angle=0) {
+    const fx={art,x:at.x,y:at.y,radius,duration,angle,age:0};
+    this.fx.push(fx);
+    return fx;
   }
   sparks(at, color, count, speed=75) {
     for(let i=0;i<count;i++) {
@@ -700,8 +708,7 @@ class Run {
         const radius=evo?94:53+n*6;
         if(best>(radius+target.r-2)**2) continue;
         p.swing=0.31; p.face=target.x<p.x?-1:1;
-        this.effect(0,p,radius/44,a);
-        if(evo) this.effect(0,p,radius/44,a+Math.PI);
+        this.impact(evo?'cleaver':'duskblade',p,radius,0.31,a);
         const before=this.kills;
         for(const e of this.enemies) {
           const d=distance2(e,p);
@@ -736,7 +743,7 @@ class Run {
           if(j===-1) continue;
           const [b]=secondary.splice(j,1);
           this.hit(b,damage(90),65,true,p,id); this.effect(4,b,0.83);
-          this.fx.push({row:4,x:e.x,y:e.y,toX:b.x,toY:b.y,age:0});
+          Object.assign(this.effect(4,e),{toX:b.x,toY:b.y});
         }
         this.cool[id]=2.38-n*0.125; this.sound('zap');
       } else if(id===5) {
@@ -867,7 +874,7 @@ class Run {
     this.dust=this.dust.filter(d=>d.life>0).slice(-420);
     this.texts=this.texts.filter(d=>{d.y-=29*dt; d.life-=dt; return d.life>0;}).slice(-65);
     this.trails=this.trails.filter(d=>(d.life-=dt)>0);
-    this.fx=this.fx.filter(f=>(f.age+=dt)*Run.rates[f.row]<8);
+    this.fx=this.fx.filter(f=>(f.age+=dt)<f.duration);
   }
   update(dt,x=0,y=0) {
     if(this.state==='slain') {
