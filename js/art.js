@@ -9,7 +9,7 @@ const assets={};
 const ink='#080711', gold='#efc17e', cream='#fff2d4', pale='#e7e0d3', dim='#aba5bd';
 
 function loadAssets() {
-  return Promise.all(['actors','icons','effects','bosses','fields','weapons','bolts'].map(name=>new Promise((ok,fail)=>{
+  return Promise.all(['actors','icons','effects','bosses','fields','weapons','bolts','monsters'].map(name=>new Promise((ok,fail)=>{
     const img=assets[name]=new Image();
     img.onload=ok; img.onerror=fail; img.src='assets/'+name+'.png';
   })));

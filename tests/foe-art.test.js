@@ -1,0 +1,63 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {inflateSync}=require('node:zlib');
+const {Run}=require('../js/run.js');
+const art=require('../js/foe-art.js');
+
+const sheet=fs.readFileSync(require.resolve('../assets/monsters.png'));
+const data=inflateSync(sheet.subarray(41,41+sheet.readUInt32BE(33)));
+const width=sheet.readUInt32BE(16);
+
+test('each monster, including both armor tiers, owns a complete row',()=>{
+  assert.equal(width,80*30);
+  assert.equal(sheet.readUInt32BE(20),art.rows*80);
+  for(let row=0;row<art.rows;row++) {
+    const frames=new Set();
+    for(let frame=0;frame<30;frame++) {
+      const pixels=[];
+      for(let j=0;j<80;j++) {
+        const start=(row*80+j)*(width*4+1)+1+frame*320;
+        pixels.push(data.subarray(start,start+320));
+      }
+      const cell=Buffer.concat(pixels);
+      assert.ok(cell.some(v=>v>0),'empty '+row+'/'+frame);
+      frames.add(cell.toString('latin1'));
+    }
+    assert.ok(frames.size>=26,'too few poses for row '+row+' / '+frames.size);
+  }
+});
+
+function arena(kind,x=90,tier=0) {
+  const r=new Run(undefined,()=>0.5);
+  r.items.fill(0); r.enemies=[]; r.time=tier*300;
+  r.player.inv=5;
+  const e=r.spawn(kind,x,0);
+  return {r,e};
+}
+
+for(const kind of [0,3,9]) test('melee foe '+kind+' anticipates, strikes, freezes and leaves its original armor',()=>{
+  for(const tier of [0,1,2]) {
+    const {r,e}=arena(kind,90,tier);
+    const frame=()=>art.frame(e,r.time-r.frozenTime);
+    assert.ok(frame()<6);
+    e.x=e.r+12;
+    r.advanceEnemies(1/60);
+    assert.ok(frame()>=6&&frame()<11);
+    e.x=e.r+4;
+    r.advanceEnemies(1/60);
+    assert.equal(frame(),11);
+    r.freeze=1;r.advanceEnemies(0.1);
+    assert.equal(frame(),11);
+    r.freeze=0;r.advanceEnemies(0.12);
+    assert.ok(frame()>11&&frame()<18);
+    r.hit(e,1e6);
+    const body=r.corpses[0];
+    assert.equal(body.armor||0,tier);
+    assert.equal(body.kind,kind);
+    assert.equal(body.canRaise,true);
+    r.decay(3.1);
+    assert.equal(r.corpses.length,0);
+  }
+});

@@ -51,8 +51,11 @@ function drawFoe(e,t) {
   const scale=e.elite?1.3:e.kind===5?1.25:1;
   const h=heights[e.row]*scale/2;
   shadow(e.x,e.y+h,e.r+3);
-  const anim=Math.floor((t*(e.kind===1?14:9)+e.phase)%6);
-  drawActor(e.row,anim,e.x,e.y,e.face,scale,e.flash>0.065 || e.wind>0&&Math.floor(t*16)%2);
+  if(FoeArt.styles[e.kind]) FoeArt.draw(gfx,e,t,scale);
+  else {
+    const anim=Math.floor((t*(e.kind===1?14:9)+e.phase)%6);
+    drawActor(e.row,anim,e.x,e.y,e.face,scale,e.flash>0.065 || e.wind>0&&Math.floor(t*16)%2);
+  }
   if(e.raised || e.kind>=Threats.sniper&&!e.mini) DangerArt.details(e,t);
   if(e.bell&&run.trial===e.bell) diamond(gfx,e.x,e.y-h-6,3,gold);
   if(e.slow>0) for(let k=0;k<4;k++) {

@@ -208,7 +208,7 @@ def knight(f, mode):
     """)
 
 
-def skeleton(f):
+def skeleton(f, strike=0):
     lift = (0, -1, 0, 0, -1, 0)[f]
     tilt = swing(f, 1)
     # Knobbly leg bones, one set shaded by the rib cage
@@ -225,11 +225,12 @@ def skeleton(f):
             bBuB
         """, change='uBBb' if side == 1 else '')
     # A rusty short sword is held away from the body.
-    hand = 8 - tilt
-    blade(hand, -10+lift, -70+tilt*8, 11, worn=True)
-    line(4, -14+lift, 5, -10+lift, 'b')
-    line(6, -10+lift, hand+1, -11+lift, 'u')
-    part(hand-1, -11+lift, "bBu UbB .b")
+    hand = 8 - tilt + round(strike*4)
+    grip = -10+lift+round(4*min(strike,0))
+    blade(hand, grip, -70+tilt*8+strike*92, 11, worn=True)
+    line(4, -14+lift, 5, grip, 'b')
+    line(6, grip, hand+1, grip-1, 'u')
+    part(hand-1, grip-1, "bBu UbB .b")
     part(-4, -16+lift, """
         ...BKB
         .BuuuuBuu
@@ -355,7 +356,7 @@ def shade(f):
         dot(-10-i%2*3+swing(f, 1, i), y+2+(i*5-f*2)%15, 'CjJ'[(i+f)%3])
 
 
-def brute(f):
+def brute(f, strike=None):
     lean = swing(f, 1)
     y = (0, -1, 0, 0, -1, 0)[f]
     for side in (1, -1):
@@ -396,10 +397,19 @@ def brute(f):
         .....r.....Rr
     """)
     # Rust-stained crescent axe, held diagonally behind the skull.
-    ax = lean + 15 + swing(f, 1)
-    ay = y - 26
-    for i, color in enumerate('gGtg'):
-        line(ax-10+i, ay+21, ax+1+i, ay-4, color)
+    if strike is None:
+        ax = lean + 15 + swing(f, 1)
+        ay = y - 26
+        grip = lean+10, y-13
+        for i, color in enumerate('gGtg'):
+            line(ax-10+i, ay+21, ax+1+i, ay-4, color)
+    else:
+        grip = lean+10+round(4*strike), y-13+round(5*strike)
+        angle = radians(-66+strike*79)
+        ax = round(grip[0]+14*cos(angle))
+        ay = round(grip[1]+14*sin(angle))
+        for i, color in enumerate('gGtg'):
+            line(grip[0]-6*cos(angle)+i-2,grip[1]-6*sin(angle),ax+i-2,ay,color)
     part(ax-6, ay-9, """
         ..........A
         ..........ssA
@@ -418,7 +428,7 @@ def brute(f):
         ........SaS
         .......sa
     """)
-    part(lean+7, y-17, """
+    part(grip[0]-3, grip[1]-4, """
         .GGGGgG
         Gtgttgtt
         ttgGtgttg
@@ -910,7 +920,7 @@ def eye(f):
         """)
 
 
-def golem(f):
+def golem(f, strike=0):
     # A trunk and a crown of briars. Limbs pivot at the knots of the bark.
     y = (0, -2, -1, 0, -2, -1)[f]
     lean = swing(f, 1)
@@ -954,8 +964,8 @@ def golem(f):
         ....h...H.....H
     """)
     for side in (-1, 1):
-        lift = y+side*swing(f, 2, 0.52)
-        x = lean+side*9
+        lift = y+side*swing(f, 2, 0.52)+round(strike*(9 if side==1 else 5))
+        x = lean+side*9+round(strike*(4 if side==1 else 2))
         part(x, lift-33, """
             .....U
             .....uz
@@ -1766,8 +1776,8 @@ def armored(draw, tier):
     """Fit steel or solid gold plates to each pose, preserving the creature below."""
     metal = '' if tier == 1 else 'd1s2S3a4A5jOJF'
 
-    def pose(f):
-        draw(f)
+    def pose(f, *args):
+        draw(f, *args)
         def stamp(x, y, grid, flip=False):
             part(x, y, grid, flip=flip, change=metal)
 

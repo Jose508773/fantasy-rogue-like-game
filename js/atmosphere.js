@@ -79,7 +79,7 @@ window.Atmosphere = (() => {
   }
 
   function corpse(c,d) {
-    if (!remains.has(d.row)) {
+    if (!FoeArt.styles[d.kind] && !remains.has(d.row)) {
       const body = canvas(64,64), g = body.getContext('2d');
       g.drawImage(assets.actors,128,d.row*64,64,64,0,0,64,64);
       g.globalCompositeOperation = 'source-atop';
@@ -92,6 +92,10 @@ window.Atmosphere = (() => {
     const mark = mod(x*13+y*19,stains.length);
     c.globalAlpha = fade*0.73;
     c.drawImage(stains[mark],x-24,y-16);
+    if (FoeArt.styles[d.kind]) {
+      FoeArt.remains(c,d,fade);
+      return;
+    }
     c.save();
     c.translate(x,y);
     c.scale(d.face,0.67);

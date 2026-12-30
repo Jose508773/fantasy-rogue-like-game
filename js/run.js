@@ -364,12 +364,13 @@ class Run {
     eventRules.defeat(this,e);
     if(!e.major&&!e.goblin) {
       const canRaise=!e.raised&&!e.elite&&e.kind<threatRules.sniper;
-      this.corpses.push({x:e.x,y:e.y,kind:e.kind,row:e.row,age:0,face:e.face,canRaise});
+      this.corpses.push({x:e.x,y:e.y,kind:e.kind,row:e.row,age:0,face:e.face,
+        armor:e.armor,elite:e.elite,canRaise});
       if(this.corpses.length>70) this.corpses.shift();
       if(e.kind===threatRules.rot) journeyRules.poison(this,e);
       if(this.pull?.owner===e) this.pull=null;
     }
-    this.effect(e.kind===0||e.kind===3?7:6,e,e.elite?1.3:0.71);
+    if(e.kind!==0&&e.kind!==3&&e.kind!==9) this.effect(6,e,e.elite?1.3:0.71);
     if(e.major) {
       this.boss=null;
       this.state='slain'; this.dying={enemy:e,age:0};
@@ -473,7 +474,7 @@ class Run {
       speed:speed*(1+Math.min(1.48,scaled/340)+this.random()*0.18)*(elite?1.24:1),
       damage:damage+(elite?6:0)+Math.floor(scaled/80),kx:0,ky:0,flash:0,slow:0,
       next:1+this.random()*1.8,face:1,phase:this.random()*TAU,scythe:0,
-      charge:0, aim:0, wind:0};
+      charge:0, aim:0, wind:0, strike:0, range:Infinity};
     if(this.time>=300) equipArmor(e,this.time>=600?2:1);
     this.enemies.push(e);
     if(kind>=threatRules.sniper && kind<expedition.first) threatRules.prepare(this,e);
@@ -565,6 +566,9 @@ class Run {
         continue;
       }
       const a=angleTo(e,p),d=Math.sqrt(distance2(e,p));
+      // Keep animation timing in live play so frozen enemies hold their exact pose.
+      e.range=d;
+      e.strike=Math.max(0,e.strike-dt);
       if(e.goblin) {
         e.flash-=dt;e.slow-=dt;
         const dir=a+Math.PI+Math.sin(this.time*3)*0.57;
@@ -638,7 +642,10 @@ class Run {
       }
       if(!buckets.has(cell)) buckets.set(cell,[]);
       buckets.get(cell).push(e);
-      if(distance2(e,p)<(e.r+7)**2) this.hurt(e.damage,e);
+      if(distance2(e,p)<(e.r+7)**2) {
+        if(!e.strike) e.strike=0.35;
+        this.hurt(e.damage,e);
+      }
       if(this.state!=='play') return;
     }
     if(this.freeze<=0) threatRules.links(this,dt);

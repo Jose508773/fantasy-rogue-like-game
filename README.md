@@ -174,6 +174,7 @@ For a portable copy, run `python tools/build.py`. This creates `Duskspire.html` 
 
 ```sh
 python tools/actors.py
+python tools/monsters.py
 python tools/bosses.py
 python tools/effects.py
 python tools/fields.py
@@ -190,6 +191,7 @@ node --test
 | [fields.png](assets/fields.png) | 8 × 8 at 128 × 128 px | Four rows each for Hellstorm's molten ground and Winter crown's spreading ice. Every half-second a pulse follows the damage tick. |
 | [weapons.png](assets/weapons.png) | 12 frames per row at 128 × 128 px | [Weapon animations](tools/weapons.py) for ordinary and evolved attacks. Impact centers and reach follow the combat simulation. |
 | [bolts.png](assets/bolts.png) | 12 × 9 at 64 × 64 px | [Hostile shots](tools/bolts.py) for mages, watchers, the Lich, Wyrm, King, Siren, Seraph, sniper and warden. |
+| [monsters.png](assets/monsters.png) | 30 frames per row at 80 × 80 px | [Enemy poses](tools/monsters.py) include six movement frames, twelve attack frames and twelve death frames. The [animation controller](js/foe-art.js) follows contact, windups and releases in live play. |
 | [icons.png](assets/icons.png) | 36 × 1 at 24 × 24 px | Equipment, treasure, crystals, interface symbols, evolutions, the boss chest and Frost seal. |
 
 The title illustration was created with OpenAI image generation and the five original instrumental tracks with Sound. The gameplay preview was captured from the game.
