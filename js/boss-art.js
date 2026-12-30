@@ -292,6 +292,104 @@ window.BossArt = (() => {
     }
   }
 
+  function king(c,e,t,f,rage,power,hit) {
+    const charge=e.charge>0;
+    const foot=sin(f*Math.PI/3);
+    const stride=charge?0.2:0.035*foot;
+    if(charge) {
+      // Echoes trail along the actual charge direction, including vertical rushes.
+      for(let i=3;i>0;i--) {
+        c.save();
+        c.translate(-i*14*cos(e.aim)*e.face,-i*14*sin(e.aim));
+        c.globalAlpha*=0.26-i*0.05;
+        sprite(c,rage?10:8,f);
+        c.restore();
+      }
+    } else if(!e.cast) {
+      for(const s of [-1,1]) {
+        const r=8+19*((t*3+(s+1)*0.25)%1);
+        ring(c,s*15,43,r,0.2,'#ff67382e');
+      }
+    }
+    c.translate(round(foot*2-power*3),round(2*cos(f*TAU/3)+4*power));
+    c.rotate(stride-power*0.06);
+    if(e.strike>0) sprite(c,21+Number(rage),Math.floor(6*(1-e.strike/0.35)),hit);
+    else castingPose(c,e,f,rage,19,power,hit);
+    if(e.cast>0) {
+      const l=power*25+8;
+      const x=50-12*power,y=-38-7*power;
+      glow(c,x,y,l,'#ff2334');
+      star(c,x,y,4+power*7,'#fff3a2');
+      if(e.spell==='Throne of thorns') {
+        for(let j=-4;j<=4;j++) {
+          const u=16*j,h=23+23*cos(j);
+          line(c,u*0.7,42,u,42-h*power,'#d12337',4);
+          line(c,u*0.7,42,u,42-h*power,'#ffb139',1);
+          star(c,u,42-h*power,3,'#ffeab3');
+        }
+      } else if(e.spell==='Crimson cross') {
+        for(const s of [-1,1]) line(c,x-l,y+s*l,x+l,y-s*l,'#ff7589',2);
+      } else {
+        for(let i=0;i<12;i++) {
+          const y=-34+i*6;
+          line(c,-48,y,-48-(16+i%3*9)*power,y,'#ff333caa',2);
+        }
+      }
+    }
+    if(e.strike>0) {
+      const a=(1-e.strike/0.35)*1.3-1.7;
+      for(let i=0;i<30;i++) {
+        const b=a-i/44;
+        pixel(c,30+49*cos(b),7+49*sin(b),2,2,'#ffdb6e');
+        pixel(c,30+45*cos(b),7+45*sin(b),3,3,'#ff2e43');
+      }
+    }
+  }
+  function crimson(c,b,u) {
+    if(b.spell==='Royal charge') return;
+    for(const m of b.trace) {
+      if(m.speed) continue;
+      if(m.radius) {
+        glow(c,m.x,m.y,m.radius,'#fc1835');
+        ring(c,m.x,m.y,m.radius,1,'#f43042');
+        for(let i=0;i<16;i++) {
+          const a=TAU*i/16;
+          const x=m.x+cos(a)*m.radius,y=m.y+sin(a)*m.radius;
+          line(c,x,y,x-10*cos(a),y-10*sin(a),'#ffcc61',2);
+        }
+      } else {
+        c.save();c.translate(m.x,m.y);c.rotate(m.angle);
+        const height=m.width*(1-u);
+        pixel(c,0,-height,m.length,height*2,'#ec163e8f');
+        pixel(c,0,-height*0.5,m.length,height,'#ff4352');
+        pixel(c,0,-1,m.length,2,'#fffaa7');
+        for(let x=6;x<m.length;x+=12) {
+          const side=x%24===6?1:-1;
+          line(c,x,0,x+6,height*side,'#ffef9c',2);
+          star(c,x+5,height*side,2,'#fff0a2');
+        }
+        c.restore();
+      }
+    }
+  }
+  function crownFall(c,burst) {
+    // The crown is kicked free of the helmet, then bounces below the split cuirass.
+    const t=unit(burst*1.45);
+    const y=-39+78*t*t-21*sin(Math.PI*t)-12*Math.abs(sin((burst*1.45-t)*9));
+    c.save();
+    c.translate(-27*t,y);
+    c.rotate(t*TAU-0.23);
+    pixel(c,-17,-2,34,8,'#9e3619');
+    for(let i=-2;i<=2;i++) {
+      const x=i*7,h=15-3*Math.abs(i);
+      for(let j=0;j<h;j++) pixel(c,x-3+j/5,-j,7-j/3,1,'#ffbb26');
+      star(c,x,-h,3,'#fffdb2');
+    }
+    pixel(c,-17,0,34,3,'#ffe77d');
+    star(c,0,0,5,'#f51f39');
+    c.restore();
+  }
+
   function draw(c,e,t) {
     const k=e.kind, rage=e.phase===3 || e.hp<e.max*0.3;
     const color=k===10 && rage?'#f187ff':colors[k];
@@ -303,6 +401,7 @@ window.BossArt = (() => {
       c.save();c.globalAlpha=unit(2*(1-u));
       if(k===10) seals(c,e,u);
       if(k===11) inferno(c,e,u);
+      if(k===5) crimson(c,e,u);
       c.restore();
     }
     enter(c,e);
@@ -334,27 +433,9 @@ window.BossArt = (() => {
       }
       if(e.guard>0) ring(c,0,0,56+18*(1-e.guard/0.64),1,color);
     }
-    if(k===10||k===11) {
-      if(k===10) lich(c,e,t,f,rage,color,power,hit);
-      else wyrm(c,e,t,f,rage,power,hit);
-      c.restore();
-      return;
-    }
-    const casting=e.cast>0;
-    const row=rows[k]+(rage?2:0)+(casting?1:0);
-    sprite(c,row,f,e.flash>0.065?0.38:0);
-    if(casting) {
-      const u=k===10?-36:k===11?36:51;
-      const v=k===10?-25:k===11?-17:-39;
-      const power=unit(1-e.cast/(e.castTime || 1.07));
-      glow(c,u,v,14+power*19,color);
-      for(let i=0;i<14;i++) {
-        const a=i*2.4+t*4;
-        const r=4+(1-power)*30+i%3*3;
-        star(c,u+r*cos(a),v+r*sin(a),1+i%3,color);
-      }
-      star(c,u,v,4+7*power,'#fff8be');
-    }
+    if(k===10) lich(c,e,t,f,rage,color,power,hit);
+    else if(k===11) wyrm(c,e,t,f,rage,power,hit);
+    else king(c,e,t,f,rage,power,hit);
     c.restore();
   }
 
@@ -431,6 +512,7 @@ window.BossArt = (() => {
       star(c,x,y,(1-burst)*(j%6+1),j%3?color:'#ffe4a8');
     }
     ring(c,0,0,burst*110,0.76,color);
+    if(k===5) crownFall(c,burst);
     c.restore();
   }
   function small(c,e,t,row) {

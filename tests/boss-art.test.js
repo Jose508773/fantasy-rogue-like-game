@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const {Run}=require('../js/run.js');
 const bosses=require('../js/bosses.js');
 
-for(const kind of [10,11]) {
+for(const kind of [10,11,5]) {
   test(bosses.list[kind].name+' preserves all three telegraphs through release, freeze and death',()=>{
     for(const phase of [1,2,3]) {
       const r=new Run(undefined,()=>0.5);

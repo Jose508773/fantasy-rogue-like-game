@@ -1,8 +1,8 @@
 """Build the large actor sheet with the pixel tools from actors.py.
 
 Cells are 160 x 128, centered on the origin. Each row has six frames.
-Each boss occupies four rows (idle, casting, enraged, enraged casting).
-The goblin, merchant and shrine use a row each at the end.
+Idle, casting and rage rows come first, followed by the goblin, merchant
+and shrine. Additional rows articulate the spells and sword swing.
 """
 
 from math import sin, cos, tau
@@ -380,7 +380,9 @@ def wyrm(f, cast, rage):
 
 
 def king(f, cast, rage):
-    y = (0, -2, -1, 0, -2, -1)[f] - 2*cast
+    release = cast<0
+    cast = 0 if release else cast
+    y = (0, -2, -1, 0, -2, -1)[f] - round(2*cast)
     # Battle standard, broad boots and segmented mail
     for d in (-1, 1):
         tip = d*(47+swing(f, 3, d))
@@ -440,7 +442,7 @@ def king(f, cast, rage):
             line(d*22,y-6+j*4,d*5,y+4+j*4,'R')
             line(d*18,y-3+j*4,d*10,y+2+j*4,'O')
         # Golden trim, spiked gorget and winged shoulder guards
-        lift = y+(-6*cast if d==1 else cast)+swing(f, 2, d)
+        lift = y+round(-6*cast if d==1 else cast)+swing(f, 2, d)
         x = d*(31+swing(f, 2, d))
         for j in range(4):
             spike(x+d*(j*4-8), lift-12+j, d*(4+j*4), -19+j*3, 5, 'DsA')
@@ -481,7 +483,10 @@ def king(f, cast, rage):
             line(a-8,b+4,a+7,b+2,'d')
             spike(a+6*d,b+3,7*d,-4,2,'dsA')
         if d==1:
-            sword(f, x+4, lift+18, rage)
+            if release:
+                x -= (0,1,3,4,2,0)[f]
+            angle = (-0.19,0.08,0.39,0.46,0.28,0.09)[f] if release else -0.21*cast
+            sword(f, x+4, lift+18, rage, angle)
         part(x-8, lift+11, """
             ....gtTttTTttgg
             ..gtTggggggggTtgg
@@ -567,7 +572,10 @@ def king(f, cast, rage):
     gem(0, y-35, 3, 'OfF')
 
 
-def sword(f, x, y, rage):
+def sword(f, x, y, rage, angle):
+    # Sweep the whole blade about the hand, leaving the fist in front of the grip.
+    previous = pixels.copy()
+    pixels.clear()
     for j, color in enumerate('gtYgg'):
         line(x+j, y-10, x+j, y+13, color)
     gem(x+2, y+14, 4, 'gtT')
@@ -586,6 +594,16 @@ def sword(f, x, y, rage):
         fire(x+12+i*2, y-17-i*6, 9+i*2, 3, f+i)
     gem(x+3, y-10, 7, 'gtT')
     gem(x+3, y-10, 5, 'RoF')
+    blade = pixels.copy()
+    pixels.clear()
+    pixels.update(previous)
+    # Inverse sampling keeps the edge solid at intermediate angles.
+    ca,sa = cos(angle),sin(angle)
+    for a in range(-28,60):
+        for b in range(-68,22):
+            color = blade.get((x+round(a*ca+b*sa),y+round(b*ca-a*sa)))
+            if color:
+                dot(x+a,y+b,color)
 
 
 def merchant(f, cast, rage):
@@ -656,8 +674,9 @@ def sheet():
             for rage in (False, True) for cast in (False, True)]
     rows += [(model,False,False) for model in (lambda f, *_: goblin(f), merchant, shrine)]
     # Each pair adds six steps from relaxed to fully raised, normal then enraged.
-    for actor in (lich,wyrm):
+    for actor in (lich,wyrm,king):
         rows.extend((actor,None,rage) for rage in (False,True))
+    rows.extend((king,-1,rage) for rage in (False,True))
     atlas = [['.'] * 960 for _ in range(128*len(rows))]
     for row, (model, cast, rage) in enumerate(rows):
         for f in range(6):

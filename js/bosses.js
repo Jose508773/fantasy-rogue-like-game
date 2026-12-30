@@ -176,7 +176,7 @@ const Bosses=(()=>{
         b.charge=0.49;
       } else {
         if(inside(m,r.player)) r.hurt(damage,null,cause);
-        if(b.kind===10||b.kind===11) continue;
+        if(b.kind!==22) continue;
         if(m.radius) r.effect(1,m,m.radius/42);
         else {
           for(let j=0;j<=m.length;j+=25)
