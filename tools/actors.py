@@ -299,7 +299,7 @@ def bat(f, strike=0):
     """)
 
 
-def shade(f):
+def shade(f, strike=0):
     y = -27+swing(f, 1)
     # Drapery tapers into five separately animated trails of witchlight.
     for i in range(5):
@@ -341,8 +341,8 @@ def shade(f):
         ...ciCCjjjC
     """)
     for i in (-1, 1):
-        u = 9*i + 1 + swing(f, 1, i)
-        v = y+13+i*swing(f, 2)
+        u = 9*i + 1 + swing(f, 1, i)+round(strike*(9 if i>0 else 5))
+        v = y+13+i*swing(f, 2)+round(strike*i*5)
         line(i*5, y+15, u, v+3, 'c')
         part(u-2, v, """
             ccCjJ
@@ -481,9 +481,9 @@ def brute(f, strike=None):
     """)
 
 
-def mage(f):
+def mage(f, strike=0):
     y = -29+swing(f, 1)
-    hx = 11+swing(f, 1, -1.57)
+    hx = 11+swing(f, 1, -1.57)+round(5*strike)
     # Floating skirt, trailing the staff
     for i in range(4):
         x = -7 + i*4
@@ -528,6 +528,9 @@ def mage(f):
         ....VVvtMmtpv
         ......VvttV
     """)
+    if strike:
+        line(4,y+14,hx,y+15+round(6*strike),'P')
+        y += round(6*strike)
     line(hx, y+10, hx-2, y+26, 'G')
     line(hx+1, y+10, hx-1, y+26, 't')
     dot(hx-1, y+26, 'T')
@@ -552,7 +555,7 @@ def mage(f):
     for i in range(3):
         angle = tau*(i/3+f/6)
         dot(hx+5*cos(angle), y+3+4*sin(angle), 'mM'[(i+f)%2])
-    part(-10, y+13+swing(f, 1), """
+    part(-10, y+13+swing(f, 1)-round(4*strike), """
         ...pVVvv
         ..ppVvii
         .pVVvvi
@@ -855,14 +858,14 @@ def spider(f, strike=0):
     dot(10, y-2+(f%3==2), 'L')
 
 
-def eye(f):
+def eye(f, strike=0):
     y = -16+swing(f, 2)
     # Four dangling tentacles with oscillating tips
     for i in range(4):
         x = 4*i-6
         for j in range(10):
             h = y+3+j-i%2*2
-            u = x+swing(f, 2, i*1.4-j*0.45)
+            u = x+swing(f, 2, i*1.4-j*0.45)+round(strike*(i-1.5)*j/2)
             dot(u-1, h, 'v')
             dot(u, h, 'V' if j<7 else 'p')
             if j>7:
@@ -901,7 +904,7 @@ def eye(f):
         .....vVmVvvVVv
         .......vvVvv
     """)
-    iris = swing(f, 1)+1
+    iris = swing(f, 1)+1+round(3*strike)
     part(iris-2, y-3, """
         ..o
         .fKf

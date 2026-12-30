@@ -211,6 +211,94 @@ def scatter(s,body,t,k,ground):
         s.glow(40,49,18,tint('74fc16',0.66*sin(pi*t)))
 
 
+def hover(k,f,j,v):
+    a = tau*f/6
+    if k==2:
+        return 5*v+sin(a), 3*cos(a)-2*abs(v)
+    if k==4:
+        return 2*v, 2*sin(a)+3*v
+    return 3*sin(a)-3*v, 2*cos(a)+v
+
+
+def haunt(s,k,f,j,body):
+    if k==2:
+        for i in range(3):
+            x,y = 34-4*i,42+7*sin(f+i)
+            s.stroke((x,y),(x-10,y-5),2,tint('2dead2',0.54-0.14*i))
+        stamp(s,body)
+        if j>=4:
+            for i in range(3):
+                arc(s,49,34+4*i,17,-2.4+(j-4)*0.42,1.8,'8cfff3',(12-j)/8,1)
+        return
+    if k==4:
+        stamp(s,body)
+        if j<0:
+            s.glow(51,29,11,tint('ff2186',0.55))
+            return
+        v = SWING[j]
+        x = 51+round(7*v)+actors.swing(f,1,-1.57)
+        y = 30+round(9*v)+actors.swing(f,1)*2
+        power = min(1,(j+2)/6,(12-j)/7)
+        s.glow(x,y,18,tint('ff157e',power))
+        for i in range(4):
+            a = tau*i/4+j*0.54
+            r = 4+abs(5-j)*2
+            s.stroke((x+r*cos(a),y+r*sin(a)),(x+r*cos(a+0.8),y+r*sin(a+0.8)),
+                     1,tint('ff71b9',power))
+        s.spark(x,y,round(7*power),tint('fff6d9'))
+    else:
+        s.glow(40,37,20,tint('a418fb',0.4))
+        stamp(s,body)
+        if j<0:
+            return
+        # Three purple pupils separate in the same directions as the fan.
+        for i in (-1,0,1):
+            u = min(1,(j+1)/6)
+            x,y = 43+12*u,37+i*12*u
+            s.glow(x,y,9,tint('ef29ff',0.65))
+            s.dot(x,y,3,tint('780d9f'))
+            s.stroke((x,y-2),(x,y+2),1,tint('ffe3ff'))
+        if j>4:
+            for i in (-1,0,1):
+                s.stroke((56,37+i*12),(65,37+i*16),1,tint('ffb5ff',(12-j)/8))
+
+
+def unravel(s,body,t,k,ground):
+    if k==2:
+        # Blue souls spiral up while the hem of the cloak settles.
+        for (x,y),c in body.items():
+            phase = x*7+y*11
+            lift = (y<8 and c!='0c0917')
+            u = 42+x*(1-t)+14*t*sin(8*t+phase*0.02)
+            v = 40+y-t*(16+12*sin(phase)) if lift else 40+y+(ground-y)*t
+            s.put(u,v,tint(c,1-t if lift else 1-0.67*t))
+        for i in range(6):
+            a = i*2.4+6*t
+            x,y = 40+cos(a)*17,45-34*t+sin(a)*8
+            s.stroke((x,y),(x-7*sin(a),y+9),2,tint('6affdb',1-t))
+    elif k==4:
+        # Glass shards fly away from the ruby as the staff tips over.
+        for (x,y),c in body.items():
+            if x>=10:
+                a = t*1.48
+                u,v = 10+(x-10)*cos(a)-(y-9)*sin(a),9+(y-9)*cos(a)+(x-10)*sin(a)
+            else:
+                u,v = x*(1+0.4*t),y+(ground-y)*t*0.83
+            s.put(40+u,40+v,tint(c,1-t*0.51))
+        debris(s,t,49,31,13,'ff56aa',28,22)
+        s.glow(49,31,20,tint('ff49bf',1-t))
+    else:
+        # Eye closes to a slit and the iris breaks into a shrinking violet ring.
+        for (x,y),c in body.items():
+            s.put(40+x*(1-0.36*t),40+y*(1-0.86*t)+ground*t*t,tint(c,1-0.68*t))
+        for i in range(12):
+            a = tau*i/12+3*t
+            d = 8+21*sin(pi*t)
+            s.stroke((40+d*cos(a),37+d*sin(a)),(40+0.8*d*cos(a),37+0.8*d*sin(a)),2,
+                     tint('e978ff',1-t))
+        s.glow(41,37,22,tint('ef19de',1-t))
+
+
 MODELS = {
     0: (actors.skeleton,25,stomp,heavy,shatter),
     3: (actors.brute,37,stomp,heavy,shatter),
@@ -218,6 +306,9 @@ MODELS = {
     1: (actors.bat,17,prowl,beast,scatter),
     6: (actors.wolf,22,prowl,beast,scatter),
     7: (actors.spider,17,prowl,beast,scatter),
+    2: (actors.shade,29,hover,haunt,unravel),
+    4: (actors.mage,31,hover,haunt,unravel),
+    8: (actors.eye,26,hover,haunt,unravel),
 }
 
 

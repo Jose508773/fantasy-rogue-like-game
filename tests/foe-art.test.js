@@ -37,7 +37,7 @@ function arena(kind,x=90,tier=0) {
   return {r,e};
 }
 
-for(const kind of [0,3,9,1,6,7]) test('melee foe '+kind+' anticipates, strikes, freezes and leaves its original armor',()=>{
+for(const kind of [0,3,9,1,6,7,2]) test('melee foe '+kind+' anticipates, strikes, freezes and leaves its original armor',()=>{
   for(const tier of [0,1,2]) {
     const {r,e}=arena(kind,90,tier);
     const frame=()=>art.frame(e,r.time-r.frozenTime);
@@ -73,4 +73,18 @@ test('a wolf crouches through its windup and extends its paws along the marked l
   assert.equal(art.frame(e,0),11);
   r.advanceEnemies(0.2);
   assert.equal(art.frame(e,0),14);
+});
+
+for(const kind of [4,8]) test('ranged foe '+kind+' gathers light and releases exactly on its volley',()=>{
+  const {r,e}=arena(kind,128);
+  e.next=0.4;
+  r.advanceEnemies(0.1);
+  assert.ok(art.frame(e,0)>=6&&art.frame(e,0)<11);
+  r.advanceEnemies(0.31);
+  assert.equal(r.shots.length,kind===4?1:3);
+  assert.equal(art.frame(e,0),11);
+  r.freeze=1; r.advanceEnemies(0.2);
+  assert.equal(art.frame(e,0),11);
+  r.freeze=0; r.advanceEnemies(0.4);
+  assert.ok(art.frame(e,0)<6);
 });
