@@ -12,9 +12,14 @@ const journeyRules=typeof module==='undefined'?Journey:require('./journey.js');
 const expedition=typeof module==='undefined'?Expedition:require('./expedition.js');
 const dashCooldown = 2.5;
 const potionHeal = 18;
+const elementalShots = rank => rank>=5 ? 3 : rank>=3 ? 2 : 1;
+function elementalStats(rank,damage,detail) {
+  const count=elementalShots(rank);
+  return count===1 ? `1 shot, ${damage} dmg, ${detail}` : `${count} shots, ${damage} dmg each, ${detail}`;
+}
 const gear = [
   ['Duskblade', 'Sweeps through nearby foes.', n => `${18 + n*8} damage, ${53 + n*6} reach`],
-  ['Frost lance', 'Pierces and slows a line of foes.', n => `${17 + n*9} damage, ${n + 2} hits`],
+  ['Frost lance', 'Pierces and slows enemies.', n => elementalStats(n,17+n*9,`${n+2} hits`)],
   ['Cinder orb', 'Hurls an exploding fireball.', n => `${25 + n*12} damage, ${36 + n*5} radius`],
   ['Soul reaper', 'Scythes circle your knight.', n => `${n} blade${n===1?'':'s'}, ${11 + n*4} damage`],
   ['Storm call', 'Strikes scattered foes with lightning.', n => `${n+1} targets, ${26 + n*10} damage`],
@@ -105,6 +110,7 @@ class Run {
     this.items = Array(gear.length).fill(0);
     this.items[0] = 1;
     this.cool = Array(gear.length).fill(0);
+    this.volleySide = {1:-1,2:1};
     this.evolved = Array(gear.length).fill(false);
     this.mastery = Array(gear.length).fill(0);
     this.pending = [];
@@ -686,6 +692,15 @@ class Run {
     }
     return points;
   }
+  elementalVolley(id,spread) {
+    const count=this.evolved[id]?3:elementalShots(this.items[id]);
+    if(count===3) return [-spread,0,spread];
+    if(count===1) return [0];
+    // Keep the aimed shot and alternate the flank independently for each spell.
+    const side=this.volleySide[id];
+    this.volleySide[id]=-side;
+    return [0,side*spread];
+  }
   attack(dt) {
     const p=this.player, items=this.items;
     const attackDelay=this.haste*(this.gravesilver?0.88:1);
@@ -735,7 +750,7 @@ class Run {
         }
         this.cool[id]=0.68-n*0.054; this.sound('slash');
       } else if(id===1) {
-        for(const da of evo?[-0.39,0,0.39]:[0]) {
+        for(const da of this.elementalVolley(id,0.39)) {
           const s=this.projectile(p,a+da,312,0,damage(17+n*9),n+2,n,evo);
           if(evo) s.fuse=Math.max(96,Math.sqrt(best)+12)/312;
         }

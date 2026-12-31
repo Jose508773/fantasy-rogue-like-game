@@ -2,7 +2,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { Run, weapons } = require('../js/run.js');
+const { Run, gear, weapons } = require('../js/run.js');
 const Bosses = require('../js/bosses.js');
 const NightEvents = require('../js/events.js');
 
@@ -408,6 +408,43 @@ test('Blood cleaver cuts behind the player and drains one life per two seconds',
     assert.equal(run.player.hp, hp);
   }
 });
+
+for(const [id,spread] of [[1,0.39]]) {
+  test(gear[id][0]+' adds one shot at ranks three and five before evolving',()=>{
+    const run=arena();
+    run.items.fill(0);
+    run.spawn(9,200,0);
+    for(const [i,count] of [1,1,2,2,3].entries()) {
+      run.rankUp(id);
+      const rank=i+1;
+      assert.ok(gear[id][2](rank).startsWith(count+' shot'));
+      let firstSide;
+      for(let cast=0;cast<2;cast++) {
+        run.attack(run.cool[id]+1/60);
+        const angles=run.shots.map(s=>s.a);
+        assert.equal(angles.length,count);
+        assert.ok(angles.includes(0));
+        assert.equal(new Set(angles).size,count);
+        if(count===2) {
+          assert.equal(Math.abs(angles[1]),spread);
+          if(cast===0) firstSide=angles[1];
+          else assert.equal(angles[1],-firstSide);
+        }
+        if(count===3) assert.deepEqual(angles,[-spread,0,spread]);
+        assert.ok(run.shots.every(s=>s.rank===rank&&!s.evolved&&s.fuse===undefined));
+        run.attack(1/60);
+        assert.equal(run.shots.length,count);
+        run.shots=[];
+      }
+    }
+    // Each base shot can hit its own target. Lingering fields require evolution.
+    for(const a of [-spread,spread]) run.spawn(9,210*Math.cos(a),210*Math.sin(a));
+    run.attack(run.cool[id]+1/60);
+    fly(run);
+    assert.ok(run.enemies.every(e=>e.hp<e.max));
+    assert.equal(run.fields.length,0);
+  });
+}
 
 test('Winter crown and Hellstorm each fire three shots that burst on impact', () => {
   for (const [id, spread, row] of [[1, 0.39, 10], [2, 0.56, 1]]) {
