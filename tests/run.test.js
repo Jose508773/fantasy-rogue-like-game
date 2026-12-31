@@ -409,7 +409,7 @@ test('Blood cleaver cuts behind the player and drains one life per two seconds',
   }
 });
 
-for(const [id,spread] of [[1,0.39]]) {
+for(const [id,spread] of [[1,0.39],[2,0.56]]) {
   test(gear[id][0]+' adds one shot at ranks three and five before evolving',()=>{
     const run=arena();
     run.items.fill(0);
@@ -445,6 +445,21 @@ for(const [id,spread] of [[1,0.39]]) {
     assert.equal(run.fields.length,0);
   });
 }
+
+test('Frost lance and Cinder orb alternate their extra shots independently',()=>{
+  const run=arena();
+  run.items.fill(0);
+  run.items[1]=run.items[2]=3;
+  run.spawn(9,0,150);
+  run.attack(1/60);
+  assert.deepEqual(run.shots.map(s=>s.a),[Math.PI/2,Math.PI/2-0.39,Math.PI/2,Math.PI/2+0.56]);
+  run.shots=[];
+  run.attack(run.cool[1]+1/60);
+  assert.deepEqual(run.shots.map(s=>s.a),[Math.PI/2,Math.PI/2+0.39]);
+  run.shots=[];
+  run.attack(run.cool[2]+1/60);
+  assert.deepEqual(run.shots.map(s=>s.a),[Math.PI/2,Math.PI/2-0.56]);
+});
 
 test('Winter crown and Hellstorm each fire three shots that burst on impact', () => {
   for (const [id, spread, row] of [[1, 0.39, 10], [2, 0.56, 1]]) {

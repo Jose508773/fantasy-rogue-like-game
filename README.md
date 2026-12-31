@@ -127,6 +127,8 @@ One random event starts at every full minute of live play in Standard, Quick Pla
 
 ## Weapon evolutions
 
+**Frost lance** and **Cinder orb** fire one shot at ranks 1–2, two at ranks 3–4, and three at rank 5, even before evolution. The center shot stays on target. The second shot alternates sides until the third unlocks and both sides fire together.
+
 Reach **rank five** with a weapon and carry its partner relic at **any rank**. Your next boss chest evolves one randomly chosen ready weapon. You keep the relic and its benefits. Check the Armory from the pause menu to see your progress.
 
 | Weapon | Relic | Evolution | New attack |

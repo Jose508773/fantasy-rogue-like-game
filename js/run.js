@@ -20,7 +20,7 @@ function elementalStats(rank,damage,detail) {
 const gear = [
   ['Duskblade', 'Sweeps through nearby foes.', n => `${18 + n*8} damage, ${53 + n*6} reach`],
   ['Frost lance', 'Pierces and slows enemies.', n => elementalStats(n,17+n*9,`${n+2} hits`)],
-  ['Cinder orb', 'Hurls an exploding fireball.', n => `${25 + n*12} damage, ${36 + n*5} radius`],
+  ['Cinder orb', 'Fireballs explode on impact.', n => elementalStats(n,25+n*12,`${36+n*5} radius`)],
   ['Soul reaper', 'Scythes circle your knight.', n => `${n} blade${n===1?'':'s'}, ${11 + n*4} damage`],
   ['Storm call', 'Strikes scattered foes with lightning.', n => `${n+1} targets, ${26 + n*10} damage`],
   ['Blight mist', 'Poisons all foes in a pulse.', n => `${8 + n*5} damage, ${57 + n*9} radius`],
@@ -756,7 +756,7 @@ class Run {
         }
         this.cool[id]=1-n*0.082; this.sound('ice');
       } else if(id===2) {
-        for(const da of evo?[-0.56,0,0.56]:[0]) {
+        for(const da of this.elementalVolley(id,0.56)) {
           const s=this.projectile(p,a+da,216,1,damage(25+n*12),1,n,evo);
           if(evo) s.fuse=Math.max(96,Math.sqrt(best)+12)/216;
         }
